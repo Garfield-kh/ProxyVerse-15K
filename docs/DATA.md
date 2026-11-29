@@ -49,4 +49,4 @@ weights/                 (weights repository) baseline and third-party weights, 
 ## License
 
 Data created by us: CC BY-NC 4.0. Source-derived content remains subject to the terms of each source dataset; see the
-[Licenses and terms](../README.md#licenses-and-terms) section of the main README and the data card.
+[licenses and terms](LICENSES.md) and the data card.
