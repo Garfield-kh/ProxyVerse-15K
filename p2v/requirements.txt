@@ -1,0 +1,17 @@
+# Python 3.11, CUDA 12.8 wheels (pip install --extra-index-url https://download.pytorch.org/whl/cu128 -r requirements.txt)
+# Versions are those of the environment the paper results were produced with. ffmpeg (with libx264) must be on PATH or set FFMPEG.
+torch==2.11.0
+torchvision==0.26.0
+diffusers==0.38.0
+transformers==5.3.0
+tokenizers==0.22.1
+accelerate==1.14.0
+huggingface_hub==1.28.0
+safetensors==0.8.0
+sentencepiece==0.2.2
+ftfy==6.3.1
+protobuf==7.35.1
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+decord==0.6.0
+pillow==12.3.0

@@ -1,0 +1,33 @@
+{
+ "key": "pandaset_030",
+ "start": 0,
+ "nf": 49,
+ "delete": {
+  "id": "trk00024",
+  "gt_id": "27f61730-49a3-47ff-a01c-4d489458b79a",
+  "visible_frames": 36,
+  "median_depth_m": 9.555512737095375,
+  "in_first_frame": true
+ },
+ "ego_speed_mps": 3.5146241427221576,
+ "move": {
+  "id": "trk00004",
+  "from_frame": 6,
+  "starts_walking": 2,
+  "in_ego_lane_frame": 30,
+  "ego_distance_then_m": 9.0,
+  "lon_at_fc_m": 15.779508618220278,
+  "lateral_m": 6.937453533773672,
+  "speed_mps": 3.5,
+  "note": "leaves its own track, walks across the road in front of the ego car and stops on the far side"
+ },
+ "add": {
+  "appears_frame": 0,
+  "starts_walking": 0,
+  "in_ego_lane_frame": 40,
+  "ego_distance_then_m": 9.0,
+  "start_lateral_m": -6.5,
+  "speed_mps": 1.6249999999999998,
+  "height_m": 1.7300748825073242
+ }
+}

@@ -1,0 +1,13 @@
+# Environment A (Python 3.11): video_metrics.py, depth_edge.py, fvd.py, precheck.py, summarize.py, attach_cameras.py.
+# pip install --extra-index-url https://download.pytorch.org/whl/cu128 -r requirements_metrics.txt ; plus a checkout of the Pi3
+# repository (Pi3X model code, set PI3_REPO) and the Pi3X checkpoint (set PI3_CKPT).
+torch==2.11.0
+torchvision==0.26.0
+numpy==1.26.4
+scipy==1.17.1
+opencv-python==4.11.0.86
+decord==0.6.0
+pillow==12.3.0
+huggingface_hub==1.28.0
+safetensors==0.8.0
+plyfile==1.1.3

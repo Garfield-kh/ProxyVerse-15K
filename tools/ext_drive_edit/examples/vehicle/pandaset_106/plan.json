@@ -1,0 +1,155 @@
+{
+ "key": "pandaset_106",
+ "start": 0,
+ "nf": 49,
+ "ego_speed_mps": 9.68490539143769,
+ "ego_speed_min": 8.621354458966666,
+ "ego_speed_max": 11.07314126708218,
+ "cam_height": 2.113499676855366,
+ "lane_road_frac": {
+  "+3.5": 1.0,
+  "-3.5": 1.0
+ },
+ "lane_dir": {
+  "+3.5": [
+   1,
+   0
+  ],
+  "-3.5": [
+   0,
+   0
+  ]
+ },
+ "cutin": {
+  "side": 3.5,
+  "gap_start_m": 0.0,
+  "gap_end_m": 14.0,
+  "pull_ahead_s": 4.5,
+  "merge_start_s": 1.8,
+  "merge_dur_s": 2.8997040748596192,
+  "rel_speed_max": 5.833716965224861,
+  "gap_at_merge_start": 4.444817410605997,
+  "collisions": 0,
+  "coll_sample": [],
+  "ego_hits": 0,
+  "on_road": 1.0,
+  "vis_frames": 26,
+  "px_h_med": 128.7526219689326,
+  "first_frame_visible": false,
+  "kin": {
+   "speed_max": 15.531161921925166,
+   "speed_min": 8.72211381799563,
+   "long_acc_max": 4.772723905895738,
+   "lat_acc_max": 2.588195055987845
+  },
+  "ok": true
+ },
+ "aggr": {
+  "side": 3.5,
+  "rel_speed_mps": 5.0,
+  "start_gap_m": -7.0,
+  "cut_start_s": 1.4,
+  "cut_dur_s": 2.0,
+  "gap_at_cut_end_m": 9.408101403515202,
+  "brake_start_s": 2.4,
+  "brake_mps2": 4.0,
+  "gap_min_after_m": 6.051641848673951,
+  "collisions": 0,
+  "coll_sample": [],
+  "ego_hits": 0,
+  "on_road": 1.0,
+  "vis_frames": 27,
+  "px_h_med": 202.32920589174958,
+  "first_frame_visible": false,
+  "kin": {
+   "speed_max": 15.037880655008255,
+   "speed_min": 7.178833228379312,
+   "long_acc_max": 4.702574132099748,
+   "lat_acc_max": 5.0351301490063
+  },
+  "ok": true
+ },
+ "brake": {
+  "mode": "existing lead car brakes",
+  "lead_id": "trk00031",
+  "brake_start_s": 1.0,
+  "speed_at_brake": 14.279484096553622,
+  "decel_mps2": 7.0,
+  "stop_dist_m": 14.564547575980558,
+  "gap_end_m": 8.244764980689972,
+  "gap_start_m": 28.545604128169476,
+  "collisions": 0,
+  "coll_sample": [],
+  "ego_hits": 0,
+  "on_road": 1.0,
+  "vis_frames": 49,
+  "px_h_med": 52.39385860196217,
+  "first_frame_visible": true,
+  "kin": {
+   "speed_max": 14.07443686782747,
+   "speed_min": 0.30793809733309335,
+   "long_acc_max": 12.400991220299503,
+   "lat_acc_max": 3.7802469962524348
+  },
+  "ok": true
+ },
+ "side_road": {
+  "left": [
+   31.0,
+   0.75
+  ],
+  "right": [
+   61.0,
+   0.5
+  ]
+ },
+ "turn": {
+  "kind": "left_in",
+  "side_street_station_rel_m": 45.0,
+  "side_street_road_frac": 0.75,
+  "turn_radius_m": 10.0,
+  "v_far": 8.0,
+  "v_turn": 5.5,
+  "path_start_m": 8.0,
+  "collisions": 0,
+  "coll_sample": [],
+  "ego_hits": 0,
+  "on_road": 0.8979591836734694,
+  "vis_frames": 49,
+  "px_h_med": 60.46891023628823,
+  "first_frame_visible": true,
+  "kin": {
+   "speed_max": 7.975070856417141,
+   "speed_min": 5.496184279698006,
+   "long_acc_max": 2.5026489587327347,
+   "lat_acc_max": 3.0425834241788756
+  },
+  "arc_frames": [
+   7,
+   34
+  ],
+  "ok": true
+ },
+ "turn_v1": {
+  "kind": "right_out",
+  "side_street_station_rel_m": 61.0,
+  "turn_radius_m": 10.0,
+  "v_far": 9.68490539143769,
+  "v_turn": 4.0,
+  "gap_start_m": 18,
+  "collisions": 0,
+  "coll_sample": [],
+  "ego_hits": 0,
+  "on_road": 1.0,
+  "vis_frames": 49,
+  "px_h_med": 91.51439278182441,
+  "first_frame_visible": true,
+  "kin": {
+   "speed_max": 9.68978562535359,
+   "speed_min": 3.9985226807062872,
+   "long_acc_max": 2.512708531385691,
+   "lat_acc_max": 1.593095305627501
+  },
+  "ok": true
+ }
+}

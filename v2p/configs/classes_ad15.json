@@ -1,0 +1,142 @@
+{
+ "cls": [
+  "vehicle",
+  "person",
+  "two_wheeler",
+  "cone",
+  "barrier",
+  "tree",
+  "bush",
+  "pole",
+  "street lamp",
+  "traffic light",
+  "traffic sign",
+  "building",
+  "fence",
+  "guardrail",
+  "railing"
+ ],
+ "word": [
+  "car",
+  "person",
+  "bicycle",
+  "traffic cone",
+  "barrier",
+  "tree",
+  "bush",
+  "pole",
+  "street lamp",
+  "traffic light",
+  "traffic sign",
+  "building",
+  "fence",
+  "guardrail",
+  "railing"
+ ],
+ "mean_lwh": [
+  [
+   4.495,
+   1.997,
+   1.663
+  ],
+  [
+   0.621,
+   0.252,
+   1.695
+  ],
+  [
+   1.55,
+   0.544,
+   1.647
+  ],
+  [
+   0.439,
+   0.405,
+   1.079
+  ],
+  [
+   2.929,
+   0.492,
+   1.017
+  ],
+  [
+   6.572,
+   4.87,
+   8.457
+  ],
+  [
+   2.79,
+   1.679,
+   2.6
+  ],
+  [
+   1.151,
+   0.3,
+   7.0
+  ],
+  [
+   2.44,
+   0.3,
+   9.102
+  ],
+  [
+   6.309,
+   0.35,
+   6.867
+  ],
+  [
+   0.815,
+   0.14,
+   2.9
+  ],
+  [
+   14.338,
+   6.45,
+   9.232
+  ],
+  [
+   13.637,
+   0.085,
+   2.136
+  ],
+  [
+   16.922,
+   0.144,
+   1.364
+  ],
+  [
+   8.499,
+   0.075,
+   1.329
+  ]
+ ],
+ "vis_anchor": [
+  "tree",
+  "bush",
+  "pole",
+  "street lamp",
+  "traffic light",
+  "traffic sign",
+  "building",
+  "fence",
+  "guardrail",
+  "railing"
+ ],
+ "pos_count": [
+  105013,
+  16133,
+  2228,
+  2378,
+  6529,
+  316724,
+  168838,
+  22557,
+  18936,
+  10482,
+  23873,
+  106077,
+  7122,
+  1683,
+  2324
+ ]
+}

@@ -1,0 +1,6 @@
+# Environment B (Python 3.10): lpips_metric.py
+torch==2.7.1
+torchvision==0.22.1
+lpips==0.1.4
+numpy==2.2.6
+decord==0.6.0

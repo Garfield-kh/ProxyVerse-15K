@@ -1,0 +1,18 @@
+# Environment C (Python 3.8, CUDA 11.7): object_recall.py (GroundingDINO). Install GroundingDINO from its repository with its CUDA ops
+# (set GDINO_REPO), and provide groundingdino_swint_ogc.pth (GDINO_CKPT) and a local bert-base-uncased directory (GDINO_BERT).
+# pip install --extra-index-url https://download.pytorch.org/whl/cu117 -r requirements_objdet.txt
+torch==1.13.1
+torchvision==0.14.1
+transformers==4.45.2
+tokenizers==0.20.1
+huggingface-hub==0.26.2
+safetensors==0.4.3
+numpy==1.23.5
+scipy==1.10.0
+opencv-python==4.10.0.84
+pillow==10.4.0
+supervision==0.25.1
+timm==1.0.7
+addict==2.4.0
+yapf==0.40.2
+pycocotools==2.0.7

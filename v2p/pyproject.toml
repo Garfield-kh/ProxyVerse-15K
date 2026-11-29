@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proxyverse-v2p"
+version = "0.1.0"
+description = "ProxyVerse video-to-proxy perception baseline (frozen Pi3X + four jointly trained heads)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+include = ["proxyverse_v2p*"]

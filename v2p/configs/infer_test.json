@@ -1,0 +1,46 @@
+{
+ "note": "Inference / test settings used for every reported number (both checkpoints).",
+ "clip_frames_N": 8,
+ "frame_gap": 3,
+ "clip_stride": 12,
+ "input_width": 518,
+ "dense_infer": {
+  "thr": 0.05,
+  "topk": 40
+ },
+ "traj_cache": {
+  "stride": 12,
+  "percep": "r26"
+ },
+ "traj_infer": {
+  "min_score": 0.03,
+  "B": 8
+ },
+ "bev": {
+  "stride": 12,
+  "B": 4,
+  "peek": 2,
+  "dump": 1
+ },
+ "stitch_set": "configs/stitch_fixed27.json",
+ "score_thr": 0.25,
+ "valmix_dist": "1,2,half",
+ "ground_eval_every": 2,
+ "persist": {
+  "ad": {
+   "cam_margin": 2.5
+  },
+  "outdoor": {
+   "cam_margin": 1.0
+  },
+  "indoor": {
+   "cam_margin": 0.3,
+   "fps": 15
+  }
+ },
+ "export": {
+  "ad": "export_ad --bnd_cut 1 --regularize 0 --ground_dir <ground bev>",
+  "outdoor": "export_outdoor",
+  "indoor": "export_indoor --d_cats wall --min_cells 12"
+ }
+}

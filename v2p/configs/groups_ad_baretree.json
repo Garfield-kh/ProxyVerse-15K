@@ -1,0 +1,153 @@
+{
+ "version": "1114b",
+ "decided_by": "project team",
+ "source_table": {
+  "path": "CATEGORY_TABLE_1114.tsv",
+  "sha256": "7bad0f900f9e427514d520d1b7e89b311feadefac1ad44b877e0abe3f5f75f18"
+ },
+ "groups": {
+  "A_movable": [
+   "car",
+   "truck",
+   "bus",
+   "trailer",
+   "motorcycle",
+   "bicycle",
+   "person",
+   "traffic cone",
+   "barrier"
+  ],
+  "B1_static_in_detany3d_table": [
+   "fence",
+   "bench",
+   "trash bin",
+   "guardrail"
+  ],
+  "B2_static_not_in_detany3d_table": [
+   "tree",
+   "bush",
+   "hedge",
+   "pole",
+   "street lamp",
+   "traffic light",
+   "traffic sign",
+   "building",
+   "railing",
+   "pillar",
+   "utility box"
+  ]
+ },
+ "group_notes": {
+  "A_movable": "main table",
+  "B1_static_in_detany3d_table": "static words present in DetAny3D's 240-class category_meta (fence, bench, trash bin=bin) or mapped to one (guardrail -> barrier)",
+  "B2_static_not_in_detany3d_table": "11 static words absent from category_meta",
+  "B_area_rule": "B1/B2: only boxes whose 2D box (clipped to the image) covers < 25% of the image are scored, on both the prediction and the gold side (gold boxes above the threshold become ignore regions); the supplement also reports without this rule"
+ },
+ "gold_to_word": {
+  "barrier": "barrier",
+  "bench": "bench",
+  "bicycle": "bicycle",
+  "bin": "trash bin",
+  "building": "building",
+  "bus": "bus",
+  "cabinet": "utility box",
+  "car": "car",
+  "column": "pillar",
+  "cone": "traffic cone",
+  "control box": "utility box",
+  "fence": "fence",
+  "guard rail": "guardrail",
+  "guardrail": "guardrail",
+  "hedge": "hedge",
+  "human.pedestrian.adult": "person",
+  "human.pedestrian.child": "person",
+  "lamp": "street lamp",
+  "leafless tree": "tree",
+  "motorcycle": "motorcycle",
+  "palm tree": "tree",
+  "pedestrian": "person",
+  "person": "person",
+  "pole": "pole",
+  "railing": "railing",
+  "rider_vehicle": "rider_vehicle",
+  "shrub": "bush",
+  "sign": "traffic sign",
+  "sign board": "traffic sign",
+  "signboard": "traffic sign",
+  "street lamp": "street lamp",
+  "street_lamp": "street lamp",
+  "traffic cone": "traffic cone",
+  "traffic light": "traffic light",
+  "traffic sign": "traffic sign",
+  "traffic sign board": "traffic sign",
+  "traffic_cone": "traffic cone",
+  "traffic_light": "traffic light",
+  "traffic_sign": "traffic sign",
+  "trailer": "trailer",
+  "tree": "tree",
+  "truck": "truck",
+  "utility cabinet": "utility box",
+  "van": "car",
+  "vegetation": "bush",
+  "vehicle": "car",
+  "vehicle.bicycle": "bicycle",
+  "vehicle.car": "car",
+  "vehicle.motorcycle": "motorcycle",
+  "vehicle.truck": "truck",
+  "bare tree": "tree"
+ },
+ "rider_vehicle": {
+  "merged": "two_wheeler",
+  "fine": "ignore (gold does not say bicycle or motorcycle; predictions on it are neither TP nor FP)",
+  "rider": "the rider is not a class of its own; a separate person object in the gold scene is matched as person"
+ },
+ "merged_classes": {
+  "vehicle": [
+   "car",
+   "truck",
+   "bus",
+   "trailer"
+  ],
+  "person": [
+   "person"
+  ],
+  "two_wheeler": [
+   "bicycle",
+   "motorcycle"
+  ],
+  "cone": [
+   "traffic cone"
+  ],
+  "barrier": [
+   "barrier"
+  ]
+ },
+ "merged_reason": "default mode. Gold physai 'vehicle' is not sub-typed and 'van' is folded into car; GroundingDINO car/truck/bus labels are often swapped for the same object, so per-subtype matching would mostly measure the 2D labeller, not 3D localisation. Fine-grained (9 A words) is reported too.",
+ "word_to_merged": {
+  "car": "vehicle",
+  "truck": "vehicle",
+  "bus": "vehicle",
+  "trailer": "vehicle",
+  "person": "person",
+  "bicycle": "two_wheeler",
+  "motorcycle": "two_wheeler",
+  "traffic cone": "cone",
+  "barrier": "barrier",
+  "fence": "fence",
+  "bench": "bench",
+  "trash bin": "trash bin",
+  "guardrail": "guardrail",
+  "tree": "tree",
+  "bush": "bush",
+  "hedge": "hedge",
+  "pole": "pole",
+  "street lamp": "street lamp",
+  "traffic light": "traffic light",
+  "traffic sign": "traffic sign",
+  "building": "building",
+  "railing": "railing",
+  "pillar": "pillar",
+  "utility box": "utility box"
+ },
+ "note_ad": "category_groups.json + bare tree -> tree (validation on automated scenes only; training labels use the same normalisation)"
+}

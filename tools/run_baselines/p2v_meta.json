@@ -1,0 +1,98 @@
+{
+ "nuscenes_scene-0221": {
+  "domain": "ad",
+  "split": "test_holdout",
+  "n": 229,
+  "fps": 11.9372,
+  "W": 1024,
+  "H": 576
+ },
+ "physai_n22202c4f": {
+  "domain": "ad",
+  "split": "test_holdout",
+  "n": 200,
+  "fps": 10.0,
+  "W": 1024,
+  "H": 576
+ },
+ "waymo_11799592541704458019_9828_750_9848_750": {
+  "domain": "ad",
+  "split": "test_holdout",
+  "n": 199,
+  "fps": 9.9999,
+  "W": 1024,
+  "H": 683,
+  "ctl_crop": [
+   0,
+   0.0014619883040935672,
+   0,
+   0
+  ]
+ },
+ "indoor_nym_Loc18_mabfhom_192_216__gold": {
+  "domain": "indoor",
+  "split": "test_holdout",
+  "n": 360,
+  "fps": 15.0,
+  "W": 640,
+  "H": 480,
+  "crop": [
+   0.0,
+   0,
+   0,
+   0
+  ]
+ },
+ "indoor_nym_Loc29_m06krf1_48_72__gold": {
+  "domain": "indoor",
+  "split": "test_holdout",
+  "n": 360,
+  "fps": 15.0,
+  "W": 640,
+  "H": 480,
+  "crop": [
+   0.0,
+   0,
+   0,
+   0
+  ]
+ },
+ "indoor_nym_Loc25_m2xl28v_216_240__gold": {
+  "domain": "indoor",
+  "split": "test_holdout",
+  "n": 360,
+  "fps": 15.0,
+  "W": 640,
+  "H": 480,
+  "crop": [
+   0.0,
+   0,
+   0,
+   0
+  ]
+ },
+ "outdoor_wbx01": {
+  "domain": "outdoor",
+  "split": "test_outdoor_zeroshot",
+  "n": 891,
+  "fps": 15.0,
+  "W": 960,
+  "H": 540
+ },
+ "outdoor_wbx174": {
+  "domain": "outdoor",
+  "split": "test_outdoor_zeroshot",
+  "n": 891,
+  "fps": 15.0,
+  "W": 960,
+  "H": 540
+ },
+ "outdoor_wbx240": {
+  "domain": "outdoor",
+  "split": "test_outdoor_zeroshot",
+  "n": 891,
+  "fps": 15.0,
+  "W": 960,
+  "H": 540
+ }
+}

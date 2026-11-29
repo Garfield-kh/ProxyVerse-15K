@@ -1,0 +1,7 @@
+# Optional second environment, only for the driving per-frame box scorer (scripts/eval_dense_ad.py) and its reference-cache build
+# (scripts/eval_traj.py build). The reported driving numbers were scored with Python 3.8 and these versions; with the main environment
+# (numpy 1.26 / opencv 4.11) a few reference boxes change visibility class (counts differ by < 0.1 %). Pure numpy/opencv/scipy code, no torch.
+# Build a Python 3.8 environment from this file and point PY_AD at its python.
+numpy==1.23.5
+opencv-python-headless==4.10.0.84
+scipy==1.10.0

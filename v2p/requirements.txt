@@ -1,0 +1,9 @@
+# Python 3.11. Versions = the environment that produced every reported number.
+# torch / xformers wheels for CUDA 12.8: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0
+xformers==0.0.35            # used by the Pi3X backbone when importable; keep it installed to reproduce the reported numbers bit for bit
+numpy==1.26.4
+scipy==1.17.1
+opencv-python-headless==4.11.0.86
+safetensors==0.8.0
+huggingface_hub==1.28.0     # imported by the Pi3 code (model hub mixin)
