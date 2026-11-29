@@ -19,6 +19,8 @@ This repository holds the code of the two ProxyVerse-15K baselines and the tools
 
 The data and the model weights are hosted on Hugging Face (links above). The data construction pipeline is described in the paper.
 
+The harness code (the data-construction pipeline) is still being cleaned up and will be released later.
+
 ## What ProxyVerse-15K is
 
 ProxyVerse-15K pairs 14,923 real-video clips (112.0 hours, 5.66 million frames) across driving, outdoor walking and indoor
