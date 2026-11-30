@@ -7,7 +7,7 @@
 [![Project Page](https://img.shields.io/badge/Project-Page-2f7f93)](https://garfield-kh.github.io/ProxyVerse-15K/)
 [![Data](https://img.shields.io/badge/🤗%20Data-ProxyVerse--15K-ffcc4d)](https://huggingface.co/datasets/kehong/ProxyVerse-15K-data)
 [![Weights](https://img.shields.io/badge/🤗%20Weights-baselines-ffcc4d)](https://huggingface.co/kehong/ProxyVerse-15K-weights)
-![arXiv](https://img.shields.io/badge/arXiv-coming%20soon-b31b1b)
+[![arXiv](https://img.shields.io/badge/arXiv-2611.36315-b31b1b)](https://arxiv.org/abs/2611.36315)
 [![License](https://img.shields.io/badge/Code-MIT-555)](LICENSE)
 
 <img src="assets/teaser.gif" width="90%" alt="Real video and its frame-aligned 3D proxy across driving, outdoor and indoor scenes">
@@ -109,10 +109,13 @@ non-commercial). The full table of sources and licenses is in [docs/LICENSES.md]
 
 ```bibtex
 @misc{gong2026proxyverse,
-  title        = {ProxyVerse-15K: Scaling Editable 3D Proxies for Real Video through Harness Distillation},
-  author       = {Gong, Kehong and Hou, Guanli and Zheng, Xiaoxu and Lee, Seunghun and Xu, Mingxi and Li, Zhengyu and Jin, Daisheng and Zhou, Yichen and Wu, Weijia and He, Xiaoyu and Zhang, Mingyuan and Mi, Michael Bi},
-  howpublished = {\url{https://garfield-kh.github.io/ProxyVerse-15K/}},
-  year         = {2026}
+  title         = {ProxyVerse-15K: Scaling Editable 3D Proxies for Real Video through Harness Distillation},
+  author        = {Gong, Kehong and Hou, Guanli and Zheng, Xiaoxu and Lee, Seunghun and Xu, Mingxi and Li, Zhengyu and Jin, Daisheng and Zhou, Yichen and Wu, Weijia and He, Xiaoyu and Zhang, Mingyuan and Mi, Michael Bi},
+  year          = {2026},
+  eprint        = {2611.36315},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2611.36315}
 }
 ```
 
