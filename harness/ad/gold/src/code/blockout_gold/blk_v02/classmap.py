@@ -1,0 +1,91 @@
+"""Heuristic raw class -> classes-0.2 mapping (DRAFT, keyword rules; spec §3 wants a reviewed class_mapping.json).
+map_class(raw, dataset) -> (cls, subtype or None, rule). Raw names are always kept as src_cls."""
+import re
+
+RULES = [  # (regex on the lower-cased raw name, class, subtype)
+    (r"^(sky)$", "sky", None),
+    (r"bike ?rack|bicycle rack", "bike_rack", None),
+    (r"cyclist|rider", "rider_vehicle", None),
+    (r"pedestrian|person|human|people|child|adult|police_officer|construction_worker", "person", None),
+    (r"bicycle|^bike$|\bbike\b", "bicycle", None),
+    (r"motorcycle|motorbike|scooter|moped", "motorcycle", None),
+    (r"\bbus\b|vehicle\.bus", "bus", None),
+    (r"trailer", "trailer", None),
+    (r"truck|construction_vehicle|vehicle\.construction|emergency|ambulance|caravan", "truck", None),
+    (r"\bcar\b|vehicle\.car|sedan|\bvan\b|suv|taxi", "car", None),
+    (r"boat|ship", "boat", None),
+    (r"train|tram", "other_vehicle", None),
+    (r"^vehicle$|vehicle\.", "vehicle", None),
+    (r"animal|\bdog\b|\bcat\b|bird|horse|cow|sheep", "animal", None),
+    (r"traffic.?light", "traffic_light", None),
+    (r"traffic.?cone|^cone$|movable_object\.trafficcone", "traffic_cone", None),
+    (r"street.?light|streetlight|lamp ?post|light ?pole", "street_light", None),
+    (r"traffic.?sign|signboard|^sign$|sign\b|billboard|banner", "traffic_sign", None),
+    (r"bollard", "bollard", None),
+    (r"barrier|guard ?rail|jersey", "barrier", None),
+    (r"\bpole\b|utility pole|^pole", "pole", None),
+    (r"shelter|bus ?stop|canopy|tent|awning", "shelter", None),
+    (r"cable|wire", "overhead_cable", None),
+    (r"crosswalk|zebra|ped_crossing", "crosswalk", None),
+    (r"lane.?mark|road.?mark|marking", "road_marking", None),
+    (r"curb", "curb", None),
+    (r"parking|carpark", "road", "parking"),
+    (r"^road|drivable|\blane\b|street$|highway", "road", None),
+    (r"sidewalk|walkway|pedestrian.?area|footpath|^path$|pavement", "sidewalk", None),
+    (r"terrain|grass|sand|dirt|soil|field|land\b", "terrain", None),
+    (r"^ground|flat\.other|^earth", "ground", None),
+    (r"rock|mountain|stone|cliff", "rock", None),
+    (r"water|river|sea|lake|pool", "water", None),
+    (r"potted|flower ?pot|plant pot|houseplant", "potted_plant", None),
+    (r"hedge", "hedge", None),
+    (r"shrub|bush", "shrub", None),
+    (r"^tree|tree$|palm", "tree", None),
+    (r"vegetation|plant|foliage|flower", "vegetation", None),
+    (r"building|house|facade|skyscraper|garage|hut", "building", None),
+    (r"door", "door", None),
+    (r"window", "window", None),
+    (r"stair|step", "stairs", None),
+    (r"railing|handrail|banister", "railing", None),
+    (r"fence|gate", "fence", None),
+    (r"ceiling", "ceiling", None),
+    (r"^floor|shower floor", "floor", None),
+    (r"wall", "wall", None),
+    (r"column|pillar|beam|baseboard|structure|partition|bridge|tunnel", "other_structure", None),
+    (r"mirror", "decor", "mirror"),
+    (r"toilet(?! paper| brush)", "fixture", "toilet"),
+    (r"bath ?tub|bathtub", "fixture", "bathtub"),
+    (r"sink|wash ?basin", "sink", None),
+    (r"counter|worktop|countertop|kitchen island", "counter", None),
+    (r"table|desk", "table", None),
+    (r"sofa|couch", "sofa", None),
+    (r"chair|stool|bench|seat", "seat", None),
+    (r"\bbed\b|mattress", "bed", None),
+    (r"cabinet|wardrobe|drawer|dresser|nightstand|cupboard|closet|locker", "cabinet", None),
+    (r"shel(f|ves)|bookcase|rack", "shelf", None),
+    (r"bottle", "bottle", None),
+    (r"\bcup\b|mug|glass$", "cup", None),
+    (r"bowl|plate|dish", "bowl", None),
+    (r"\bbook", "book", None),
+    (r"\bbag\b|backpack|suitcase|luggage|handbag", "bag", None),
+    (r"towel|curtain|blanket|cloth|rug|carpet|mat\b", "textile", None),
+    (r"pillow|cushion", "cushion", None),
+    (r"\btv\b|monitor|screen|display|computer|laptop", "display", None),
+    (r"fridge|refrigerator|oven|microwave|washing|dishwasher|stove|appliance|heater|\bfan\b|printer|kettle|machine", "appliance", None),
+    (r"lamp|light", "lamp", None),
+    (r"faucet|\btap\b|shower|radiator|switch|socket|outlet|hand shower|exhaust|toilet paper|holder|soap|dispenser", "fixture", None),
+    (r"box|\bbin\b|basket|bucket|container|trash|cardboard|crate|can\b", "container", None),
+    (r"picture|painting|frame|clock|vase|decor|poster|cake|toy", "decor", None),
+    (r"clutter", "clutter", None),
+    (r"^object$|^unknown$|^thing$|^none$|^other", "unknown_object", None),
+]
+_C = [(re.compile(p), c, s) for p, c, s in RULES]
+
+
+def map_class(raw, dataset=""):
+    r = str(raw or "").strip().lower().replace("_", " ")
+    if not r:
+        return "unknown_object", None, "empty"
+    for rx, c, s in _C:
+        if rx.search(r):
+            return c, s, f"regex {rx.pattern}"
+    return "other_object", None, "fallback"

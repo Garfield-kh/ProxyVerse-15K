@@ -4,7 +4,7 @@
 -r fps from the camera t. Cameras / real frames of the segment come from EXT_CAMS / EXT_FRAMES (prep.py output).
 env: EXT_CAMS=<W>/v2p_in/cams, EXT_FRAMES=<W>/data/<key>/frames (required); FFMPEG / FFPROBE (default on PATH);
      PV_RENDER_GN_DIR (directory of render_gn.py), PV_TAPE_DIR (directory of tape_render.py) and PV_RENDER_PATH (further directories of the
-     renderer modules, separated by os.pathsep). The scene renderer is not part of this repository.
+     renderer modules, separated by os.pathsep). The renderer is in harness/ad/gold/ (see harness/README.md).
   python pipeline/edit_render.py --key K --scene S.json --out OUT.mp4 [--device cpu|cuda --gpu <id>] [--chunk 16] [--png_frames 0,50] [--max_frames N]"""
 import argparse, json, os, subprocess, sys, time, hashlib
 ap = argparse.ArgumentParser(); ap.add_argument("--key", required=True); ap.add_argument("--scene", required=True); ap.add_argument("--out", required=True)
@@ -16,7 +16,7 @@ if a.device == "cpu": os.environ["CUDA_VISIBLE_DEVICES"] = ""
 else: os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"; os.environ["CUDA_VISIBLE_DEVICES"] = a.gpu; os.environ["HG_TORCH_GPUS"] = a.gpu
 GN = os.environ.get("PV_RENDER_GN_DIR"); TP = os.environ.get("PV_TAPE_DIR")
 if not GN or not TP:
-    sys.exit("set PV_RENDER_GN_DIR and PV_TAPE_DIR (and PV_RENDER_PATH for the other renderer modules); the scene renderer is not part of this repository")
+    sys.exit("set PV_RENDER_GN_DIR and PV_TAPE_DIR (and PV_RENDER_PATH for the other renderer modules); the renderer is in harness/ad/gold/, see harness/README.md")
 sys.path.insert(0, GN); sys.path.insert(0, TP)
 # other renderer modules: gpu_render + prim_shapes, people_patch, hd_patch, pp_tape2, pp_tape, person_tape
 for _d in [d for d in os.environ.get("PV_RENDER_PATH", "").split(os.pathsep) if d]:

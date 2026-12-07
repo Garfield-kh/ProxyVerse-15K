@@ -1,0 +1,285 @@
+Build the GOLD-STANDARD blockout of one real scene ({key}, outdoor street video).
+
+A blockout is a simplified 3-D model made of a few geometric primitives (see FORMAT.md). scene_auto.json is
+YOUR OWN PREVIOUS VERSION of this scene (made by you under the same rule card; its NOTES.md and
+decisions.jsonl are in prev/). It passed most checks, but an automatic review of the rendered video and a coverage check
+(photo segmentation vs your render, people count) found the problems listed under FEEDBACK below. Fix them, in the way you think best, and write the result to scene.json.
+
+Materials in this directory:
+- points.npz: points of the package depth in world coordinates (P, z up; metres, or dataset units for SpatialVID / DL3DV)
+- cameras.json: intrinsics / camera-to-world poses of every frame of the video
+- frames/: {nkf} key frames of the video (frame_XXXX.jpg = frame number XXXX)
+- scene_auto.json: your previous version (start point)
+- brief/: SUMMARY.md, DEFECTS.md, kf/ key frames (read SUMMARY + DEFECTS first)
+- ./q: cheap local entity queries on any scene.json (./q -h); scene.json is a copy of it for you to replace
+- FORMAT.md: the scene format, the primitive shapes and how they are rendered, the metrics
+- ./blk: renders / evaluates any scene.json of this scene (run ./blk without arguments for help; images can be
+  looked at with your image viewer). It is the only renderer; it compares with held-out sensor depth.
+Python 3 with numpy / scipy / opencv is available. No network.
+
+EXECUTION BUDGET (HARD): this run is capped at {execs} shell executions and {minutes} minutes of wall time; at the cap it is stopped and judged on
+the scene.json of that moment. Spend the executions on FIXES, not on reading:
+- First command (one execution): `cat brief/SUMMARY.md brief/DEFECTS.md; ./q -h`. SUMMARY.md = per-layer counts, building / object digests,
+  photo-vs-render people counts per frame, track statistics; DEFECTS.md = the automatic checks (static completeness, dynamics,
+  regression items) and review items in priority order with scene frames. Then look at the key-frame images brief/kf/*.jpg
+  (left photo | right render of the start) with your image viewer.
+- NEVER print scene.json or json-load it whole into your output. Query entities with ./q (frame / id / parts / near / pix / ray / gaps /
+  people / draw / diff / copy); `./q draw F --cat person` draws the scene's boxes + ids on the photo (no blk call needed).
+- BATCH: put several ./q and ./blk calls into ONE shell command. Write each round's edits as ONE python script and run it once.
+- After EVERY round write scene.json (valid), append decisions.jsonl and update NOTES.md, so a budget stop keeps your work.
+- Aim: <= 10 executions of reading, then rounds of fix -> check (>= 3 logged rounds).
+- No network here (the facade VLM is not reachable): decide facade detail from the photos (newlabels/frames_all), the projections and points.npz.
+
+Gold standard (acceptance criteria):
+1. Structure complete: the road / sidewalk / ground surface has no holes where the sensor sees ground.
+2. Every object is a FEW MEANINGFUL primitives that say what it is: cabinets / counters / dressers one solid box;
+   sinks / washbasins / bathtubs / drawers hollow (tray, or cup when round); tables a top slab plus legs; round
+   things (bins, pots, round tables, columns, toilet bowls) cylinders / cups; shelves side boards plus shelf boards.
+   No clouds of tiny boxes; meaningless fragments and duplicates removed.
+3. Outdoors: signs / street lights / traffic lights are pole plus board, poles cylinders, trees stand on the ground,
+   buildings are footprint extrusions, road surface without holes.
+4. ACCEPTANCE GATE OF THIS FEEDBACK ROUND (referee frames, `./blk metrics scene.json`; the start = scene_auto.json = your previous version):
+   a. Not worse than the start: err_c <= {err_c_cap:.4f} and hole <= {hole_cap:.4f}{hole_note}.
+   b. Every `./blk ad` item that PASSES at the start must still PASS; fix the FEEDBACK problems. Start: {ad_line}
+   c. Work in ROUNDS: `./blk view` on frames that see the regions named in FEEDBACK (and a few others) -> fix -> `./blk metrics` +
+      `./blk ad`. At least 3 rounds, logged in decisions.jsonl (field "round").
+   d. In NOTES.md answer each FEEDBACK item: what was wrong, what you changed, which frames show it fixed; or why it cannot be
+      fixed, under "未达标原因" (regions and frames responsible).
+   Final scoring uses other held-out frames than blk metrics, so build real geometry, do not overfit the referee numbers.
+5. Leave moving objects (people kind human, vehicles kind dynamic, per-frame boxes) as they are EXCEPT the track edits below. PEOPLE IN THIS START = the temporal multi-person SMPL
+   layer (one track per person, fixed body height per person, per-frame skeleton joints in "poses", facing from the skeleton) plus the
+   windowed person layer. Never replace a person by a template / default-pose mannequin, never regenerate poses from nothing, never
+   invent people the photos do not show. GOLD v4 DYNAMICS (section 8 D) ALLOWS and ASKS for these track edits only:
+   (i) merge two tracks that are the same person / vehicle (same place, consecutive or overlapping frames, same size) into ONE id;
+   (ii) fill a short gap (person / vehicle visible before and after, occluded or missed for <= ~2 s) by interpolating box centre,
+       yaw and the pose joints between the two ends (copy the nearest pose, translated);
+   (iii) delete a duplicate track (two boxes on the same person in the same frames) or a single-frame ghost the photo does not support;
+   (iv) make the size of one person / one vehicle constant over its track (median), and smooth yaw jumps.
+   The people landing rule: a person must touch its support in EVERY frame -- the ground under it, or the top of a solid it stands
+   on -- and no body part may be inside a solid. If you change the ground or a solid under or next to a person, re-land that person:
+   shift its box AND its pose joints of the affected frames by the same vertical offset only; if a solid clips a person, fix the solid,
+   not the person (`blk ad` R01 / R02). scene.json must be valid per FORMAT.md.
+{note}
+
+6. OUTDOOR RULE CARD (HARD, next to rule 4; non-driving scenes: street / campus / outdoor video). Depth error barely sees a wavy or stacked ground, a
+   staircase outline, a stacked crown or a filler block, so do not trade them for err_c / hole. `./blk ad scene.json` runs the checks
+   (the regression checklist R-items, PASS/FAIL/NA per item + a top view with the violating objects); `./blk metrics` prints the same
+   as one "OC:" line when it is fast enough.
+   a. Ground = ONE continuous surface built from large pieces. Paved flat ground (road, parking, plaza, sidewalk, path, floor):
+      large planar patches (a few tens of metres), heights from a robust fit of the measured points of that surface, split
+      only where the photos AND the points show a real grade change; within any 5 m the height stays within 3 cm of the local
+      plane (sidewalk / path: within any 2 m), never let vertices follow point noise (R06 / R07). Natural terrain (grass, soil,
+      embankment, hillside): coarse triangles fitted to the measured ground points; they may follow real slopes. Neighbouring
+      pieces share edges at the same height (one real step only where the photos show a kerb / stair / terrace); no gaps, no
+      overlaps or z-fighting slabs, no thin slivers.
+   b. No raised or stacked ground: never a second ground layer above another, never a ground piece floating above the
+      surrounding ground (>= 0.3 m), never ground on top of a roof, a wall, a canopy or tree crowns (R05). Stairs / platforms / planters / retaining walls are
+      solid entities, not ground (rule 6f RAISED STRUCTURES): this rule never asks to flatten them. Far ground
+      continues the near ground (or its slope); it may rise / fall more than max(1 m, 3 % of the distance) only where the photos
+      clearly show a slope, ramp or terrace.
+   c. Outlines: build each ground category's outline from the points / photos, union and close narrow slits, then simplify (straight
+      or smoothly curved edges, a vertex every few metres) and cut the categories against each other so nothing overlaps: no raster
+      staircase, no triangle zigzag along category boundaries (R08: zigzag share of the boundary length <= 20 %).
+   d. Every object is a named entity of a template category (building, wall, fence, tree, shrub, pole, car, bench, ...). No anonymous
+      or unlabelled solid block (R11: none with shortest side > 0.5 m and >= 1 m^3), no filler block to close holes or to win
+      err_c; what the photos show and you cannot name, leave out and list in NOTES.md. Large volumes you ADD or ENLARGE stand on the
+      ground (or on another body you built) and sit where the points actually stop; open structures (shelters, arcades, bridges over
+      water / roads) are deck / roof + posts or piers, never a solid block over the open space.
+   e. Buildings: footprint extrusions (category building) with the height seen in the photos; walls continuous per wall plane
+      with the facade detail of rule 6i as parts of the building, never stacks of unowned narrow strips (<= 3 m) or plates floating more than 1 m above the ground with nothing under them
+      (R15); canopies / roofs / awnings attached to the walls or posts that carry them, never trays floating in the air (R16).
+      R15 (facade strips / floating plates) judges only thin building / wall boxes that are NOT parts of a building entity: facade
+      parts inside a building object with a "role" (rule 6i) and support are exempt. So never flatten real relief (openings,
+      recesses, set-backs, piers) into one flat panel per wall to pass R15; build it as parts of the building.
+      Distant buildings the photos show are built too (footprint extrusion from points where they reach and from the photos beyond:
+      rooflines, vanishing direction), logged with provenance "inferred"; no phantom building where the photos show sky, trees or
+      open space.
+   f. Trees (6h). One tree = ONE object (category tree / palm tree / shrub): one trunk = a vertical "cyl" part (axis 2) + exactly ONE
+      crown part of shape "ell". Shape "cone" only for a conifer whose crown the photos show as conical (log the frames). Never stack
+      cylinders or boxes to build a crown, never split one crown into several objects, never put several trunks in one object; a
+      canopy that spans several trunks is split at the trunks (one tree per trunk); a canopy shell is never a ground surface. Class
+      from the photos: palm = tall thin trunk + small crown on top; broadleaf tree = trunk + ellipsoid crown; shrub (no visible
+      trunk, foliage down to the ground) = one low ellipsoid standing on the ground, no trunk; not sure -> vegetation (no default
+      class). Size from the crown points in points.npz / depth (width, base, top); the photo outline only where the points are cut
+      off (log "inferred"); never enlarge a crown beyond the point / photo extent to win err_c or hole. Crown axis vertical, no
+      rotation or offset unless the photos show a lopsided or elongated crown (no default orientation). Trunk foot on the ground
+      (<= 0.3 m), crown base on or around the trunk top (gap <= 0.3 m), trunk inside the crown outline seen from above (R10: also
+      no green wall / long beam of crowns, no crowns touching edge to edge like grid tiles, no stacked crowns, no tree class for a
+      shrub whose top is <= 3 m above the ground).
+      RAISED STRUCTURES (OG2 rule, ground scenes). Steps / stairs, platforms, plinths / podiums, pedestals, raised planters / flower
+      beds and retaining walls are SOLID ENTITIES, not ground: category "stairs" | "platform" | "planter" | "retaining_wall" (plinth /
+      podium / pedestal -> "platform"), kind "static".
+      - Build one when BOTH hold: (1) the points measure its step height above the surrounding ground >= >= max(0.3 m, 0.02 x r), r = camera distance in metres (pseudo depth error ~1-4 %; metres via scale_ref.metres_per_unit); (2) the photos show its
+        edge in >= 2 frames.
+      - Solid from the ground up to its top face; top face flat (one robust height from its top points); the ground around it stays
+        continuous and runs on around / under it (never a hole in the ground where it stands).
+      - Never flatten it into the ground, never build it as a raised ground piece (a ground-category patch at the top height).
+      - Stairs = ONE stairs entity: either solid steps (one box part per step, each step solid down to the ground or down onto the
+        step below it, consecutive steps touching) or ONE solid ramp / wedge body from the bottom edge to the top edge. Never a stack of
+        floating thin plates, never treads with air under them.
+      - These entities are NOT "raised ground": rule 6b and `blk ad` R05 judge only ground categories (road, sidewalk, terrain, ...),
+        and a solid of these categories counts as a support for people (R01).
+      - In NOTES.md, section "RAISED STRUCTURES": one line per such entity: id, category, frames where its edge shows, measured step
+        height (m, from points.npz: top points minus the surrounding ground points).
+      SMALL BUILDINGS AND STRUCTURES (OG2 rule). Pavilions, memorial arches / gate towers (paifang), kiosks, bus / tram shelters,
+      statue / monument pedestals and similar small structures are built whenever the photos show them: deck / roof + posts or
+      columns (open below, like rule 6d open structures), or a solid entity when the photos show a closed body; never a filler block.
+      POLES, STREET LAMPS, SIGNS (OG2 rule): relative to the start only ADD (the ones the photos show and the start misses) or correct
+      position / height; never delete a start pole / lamp / sign unless the photos show nothing there (log the frames).
+      WALKWAYS STAY CLEAR (OG2 rule): no entity of any kind stands on a road / sidewalk / path / plaza surface where people walk unless
+      the photos show that thing there (check >= 2 frames).
+      SPARSE / YOUNG TREES. A tree whose crown is see-through (young tree, thin or bare branches, sparse
+      foliage) uses the sparse tree template: the same ONE trunk + ONE ellipsoid crown, with "crown": "sparse" on the object.
+      Size every crown from the DENSE CORE of its crown points (e.g. the 20-80 % quantiles of the crown points' horizontal distance
+      from the trunk axis and of their height), never from the hull of scattered twigs or from the noisy pseudo-depth halo around
+      it; crown base = the height where the photos show the foliage start (young trees: a bare trunk is visible below), so such a
+      crown is usually round or taller than wide. Never a huge, low, wide, dense crown (wider than 2x its height, or crown base
+      < 1 m above the ground) unless the photos show exactly that shape (log the frames).
+   g. People: see rule 5 (every person touches its support in every frame, never inside a solid: R01 / R02).
+   h. No fragments: no object whose envelope is thinner than 5 cm or smaller than 1 L (R03); no default orientation: fitted objects
+      take the orientation their points / photos show (R14: not most of them exactly world-axis aligned).
+   i0. NO INVENTED DEFAULTS: no default orientation, no snapping objects to walls / axes, no "take the first N"
+      candidates, no default sizes or default classes; every orientation, size and count comes from the points / photos of
+      this scene. Physical constraints stay (stand on the ground, no interpenetration). No fragments: every object is an
+      entity of a template category (no loose pieces, no clouds of tiny boxes).
+   i1. CORE (OG2, every outdoor scene): (1) the ground is ONE continuous surface (rules 6a / 6b); (2) every object is an entity of a
+      template category; (3) no fragments (R03); (4) no invented defaults (i0 above); (5) people keep the temporal SMPL layer's boxes and poses, no template or
+      regenerated pose; allowed edits = the landing shift and the track edits (i)-(iv) of rule 5; (6) sparse / young trees follow rule 6f SPARSE.
+   i. FACADE DETAIL (rule v0.4, HARD for this dataset). A building stays ONE entity, but the relief its walls really have is built
+      as named parts of that entity (template building_facade): build every opening / recess / pier / cornice / arcade / balcony /
+      canopy that the photos show in >= 2 frames AND the points measure.
+      - Evidence (all three): (1) visible with clear edges in >= 2 frames; (2) the robust median front/back offset of the part's points
+        from the wall's main plane is >= max(0.3 m, 0.02 x r), r = camera distance in metres (pseudo depth has ~1-4 % error, so a wall 30 m away needs a 0.6 m step); (3) >= 50 points on the part, covering >= 30 % of its visible area. A passage / through
+        hole also needs see-through evidence: what is behind is visible, or the depth there is >= 1 m farther than the wall, or
+        people / cars pass through it. Measure on points.npz and write it into the part: "evidence": {"frames": [...], "n_pts": n,
+        "depth_m": x}.
+      - What: F1 passage (gate passage, shop entrance; open down to the ground, empty below); F2 through hole (both sides visible);
+        F3 recess (set-back shop front, deep window reveal, niche) with its measured depth; F4 pier / buttress; F5 cornice / eave /
+        string course that projects enough; F6 arcade / colonnade (piers N x + arch top or beam + back wall, empty under the arches);
+        F7 balcony / oriel (slab + railing; a railing may be one thin panel); F8 canopy / porch roof (mounted on its wall or on posts,
+        empty below; R16 still applies). Minimum sizes: opening / recess width >= 0.8 m and height >= 1.0 m; pier projection >= the
+        threshold, width >= 0.3 m, height >= 2 m; cornice length >= 3 m; arcade span >= 1.5 m; balcony projection >= 0.6 m and width
+        >= 1 m; canopy projection >= 0.5 m and width >= 1 m.
+      - Do NOT build: windows flush with the wall (glass less than the threshold behind the wall face; window bands are drawn by the
+        renderer), door frames, skirting, shallow relief, mouldings, drain pipes, small attachments; bays / openings you see only partly
+        repeated: build ONLY the ones you see (count and spacing from the observation, never extrapolate a rhythm); walls this camera
+        does not see.
+      - How (no hole field in this format: solid parts). The building becomes ONE object (category building, kind static, boxes[0] =
+        its envelope) whose "parts" are solid boxes, each with a "role" from exactly these 8: body (wall / mass pieces: a wall with an
+        opening or recess is split into body pieces around it -- piers between openings, lintel / spandrel above), opening (the BACK
+        panel of a recess at the measured depth; a passage / through hole has no back panel, leave it open), pier, cornice, arcade,
+        balcony, canopy, roof. Supporting sub-pieces (posts, rails, columns, beams, lintels inside an arcade / balcony / canopy) also
+        carry "sub": "post" | "rail" | "column" | "beam" | "lintel". List the openings on the object too: "openings": [{"kind":
+        "passage" | "through" | "recess", "u0", "z0", "width", "height", "depth", "evidence": {...}}] (positions / sizes in scene
+        units like all geometry; the thresholds above are metres). A building whose walls show no measured relief may stay a poly
+        extrusion. Never make a facade part a separate object, never an unnamed part (`blk ad` R11b), every part >= 5 cm and >= 1 L and
+        the minimum sizes above (`blk ad` R03b); pieces of one building only in that building's object; > 12 parts is fine but log why.
+      - Relief you see but cannot measure, or that misses the threshold: do not build it; list it in NOTES.md under "立面未建细节"
+        (frames + reason). Never add relief to win err_c / hole (rule 6d).
+      - `blk ad` R19 (report, not a gate): per seen wall the relief measured from the points, how much of it the blockout builds
+        (coverage), the largest unbuilt relief regions (centre in scene coordinates, extent in metres, bump / recess, depth) and facade
+        parts without depth support. Treat it as a list of CANDIDATES: build one only after the photos confirm it.
+   Items that `blk ad` checks for this scene (ALL must PASS or be N/A; start status in brackets):
+   (R01) people float/sink (per frame): float > 0.15 m / sink > 0.1 m 的人-帧数 = 0 [start: {st_R01}]
+   (R02) people inside solids: 盒内 > 30% 体积在实体里的人-帧 = 0 [start: {st_R02}]
+   (R03) fragments: 外包最短边 < 0.05 m 或体积 < 0.001 m³ 的物体数 = 0（地面散片只报告） [start: {st_R03}]
+   (R04) far ground lifted: 偏离 > max(1 m, 3%·距离) 的面积 ≤ 100.0 m² [start: {st_R04}]
+   (R05) elevated / stacked ground pieces: 高出周围地面 ≥ 0.3 m 的分离地面片面积 ≤ max(2.0 m², 0.5% 地面) [start: {st_R05}]
+   (R06) paved ground / floor flatness (5 m): 5 m 窗口局部平面残差 > 3 cm 的面积 ≤ 5% [start: {st_R06}]
+   (R07) sidewalk flatness (2 m): 2 m 窗口局部平面残差 > 3 cm 的面积 ≤ 5% [start: {st_R07}]
+   (R08) ground boundary staircase / zigzag: 类别边界上'两端都是 > 35.0° 且方向相反的拐点'的锯齿段长度占比 ≤ 20%（拐点密度只报告） [start: {st_R08}]
+   (R10) tree shape (6h):  [start: {st_R10}]
+   (R11) anonymous solid fill: 匿名 / 无标签实心盒（≥1 m³）= 0 [start: {st_R11}]
+   (R14) default orientation (axis-aligned share):  [start: {st_R14}]
+   (R15) facade strips / floating plates:  [start: {st_R15}]
+   (R16) unattached overhead plates:  [start: {st_R16}]
+   An item that truly cannot pass goes into "未达标原因" with the regions and frames responsible.
+
+7. FEEDBACK (HIGHEST PRIORITY; the review of your previous version found these problems; fix them,
+   everything else stays as it is unless a fix needs a neighbouring object to move, which you log):
+{feedback_items}
+
+8. GOLD v4 STANDARD (HIGHEST PRIORITY after the rule card; priority order A > B > D > C only when they conflict: static, then dynamics, then detail):
+   A. STATIC COMPLETENESS -- everything the camera can see along the whole video has geometry:
+      - no frame may show background / void where the photo shows building, wall or ground (target: per-frame void share ~0);
+      - a building seen only from one facade is still a COMPLETE CLOSED BLOCK: give it a plausible depth (same-street neighbours'
+        depth, block scale, bay count), side walls and a roof; mark the inferred part in the entity: "extent": {"scope": "imagined",
+        "basis": "<why this depth / height>"}; unseen faces need volume and facade type only, no detail;
+      - street walls on both sides are continuous (no gaps between buildings unless the photo shows a gap / street opening);
+      - the ground is continuous and covers every place the camera sees (no holes, no cliffs, no sudden end);
+      - extend the scene to the farthest building / street end visible in the video (far facades / skyline blocks, closed).
+   B. ACCURACY -- check positions and sizes against the photos: compare `./blk view` renders with the photo on many frames; use the
+      orbit / top views and the X-ray views of `./blk` (`./blk top` every round; brief/orbit/*.jpg in the feedback round) for floating, clipping, buildings blocking the street, objects
+      inside walls. Visible parts must not get worse (err_c of the referee must not rise).
+   C. DETAIL -- facades follow BUILDING_TEMPLATES (roles window / door / shopfront / awning / sign / balcony / cornice / AC unit /
+      lamp as typed parts of the facade, flush 5-10 cm reliefs), built where the photo shows them (count windows per floor and bay
+      from the photo; real windows that the photo shows must exist), never random boards hung on facades.
+   D. DYNAMICS -- every person and every vehicle is ONE track with ONE fixed id through the whole video: it may only appear when it
+      enters the view / comes out of a long occlusion, and only disappear when it leaves the view or is occluded for long; short
+      occlusions are bridged by interpolation (rule 5 ii); no position / yaw / size jumps (walking speed for people, plausible speed
+      for cars, smooth yaw); size and class constant per track; a vehicle that never moves is a static object present in all frames.
+   WORKING RULES (all required):
+   1. Coverage ledger FIRST: before editing, walk the whole video by camera position and view direction (every ~10 frames) and list
+      in NOTES.md, per stretch, which buildings / street ends / ground are seen and whether the start covers them. One good-looking
+      frame does not mean the scene is complete.
+   2. Entities are closed: buildings have plausible depth, side walls and roof; hidden parts are marked inferred
+      ("extent": {"scope": "imagined", "basis": "<prior source>"}).
+   3. Observation beats completion: an inferred volume may never enter space the video shows free (street, sidewalk, openings the
+      camera sees through or walks into), never block a real opening, never change a facade that is already verified by the photos.
+   4. ONE identity bank for the whole video: body size per person id and vehicle size per vehicle id are fixed; window-wise layers must
+      not re-number the same person / vehicle (merge them, rule 5 i).
+   5. Every edit round is a checkpoint: before and after each round record coverage (hole / void), geometry error (err_c), clipping
+      (blk ad R01 / R02) and id errors in decisions.jsonl, with which entities changed, why, which views got better / worse; if a round
+      makes any of them worse, roll it back (keep the previous scene.json).
+   6. Review views every round: original camera frames, top view, side view, and the track playback (people / vehicles over frames);
+      X-ray views only to locate clipping, never instead of checking the visible outline against the photo.
+   7. Write fixes as reusable functions (closed building from a facade, shopfront, ground seam, track merge / gap fill) in your code
+      files, not per-coordinate special cases.
+   8. What the photos show stays: never delete a visible structure (building, wall, bridge, tower, stairs, kiosk) or shrink it to a token unless >= 2 frames show it is not there (log the frames).
+   9. Each round fix at least one shape item err_c cannot see (pole tops and arms, tree tops and palm crowns, skyline by image column) against the photo, log it.
+   In NOTES.md add a section "GOLD v4" answering A-D (what you did, what remains, which frames) and the coverage ledger (rule 1).
+
+NEW LABEL LAYERS. You now also have new label layers for this scene, in newlabels/ (read newlabels/SOURCES.md
+first: it says for every layer how it was made and how far it can be trusted; pseudo labels are not ground truth):
+- label boxes with box-check tiers A/B/C/U: newlabels/labels/objects_merged.json (box_src fit, cls_src, tier,
+  boxcheck recommended box); far building facades: newlabels/labels/objects_farbld_v2.json;
+- pose v2 people: newlabels/labels/<clip>/humans_pose_v2.json (tiers A/B/C/S_*);
+- structure layer: newlabels/labels/structure.json (walls / floors / ceilings / doors / windows, or roads / sidewalks /
+  curbs / facades / ground, with per-field provenance);
+- depth + depth_conf: newlabels/labels/depth, depth_conf (conf 4 = sensor);
+- instance / semantic: newlabels/labels/inst, seg (+ inst_conf);
+- points: newlabels/points.npz (and points_pseudo.npz if present);
+- all frames: newlabels/frames_all/ (32 key frames in newlabels/frames/), package cameras newlabels/cameras.json.
+The package uses its OWN frame numbers and, for some datasets, its own world frame: bridge/FRAME_MAP.json maps a
+scene frame (blk, cameras.json, frames/) to the package frame; bridge/LABELS_TO_SCENE.json gives the 4x4 transform
+package world -> scene world (identity here).
+Use them wherever they make the blockout better.
+
+HOW FAR EACH LABEL LAYER CAN BE TRUSTED (from newlabels/SOURCES.md; use the high tiers directly and decisively, use
+the low tiers as hints that you confirm against the photos / points before building on them):
+| layer | tier | use it as |
+|---|---|---|
+| boxcheck tiers (box_src fit) | A / B | trust the visible extent |
+|  | C | suspicious: use only where points support it |
+|  | U | unverified: a hint, confirm with photo / points |
+| structure layer (structure.json) | semi-GT | observed facades / ground: use directly; may have seams, extend only where photos show it |
+| depth + depth_conf | conf 4 / 3 | usable geometry (4 = sensor / official SfM, 3 = pseudo ~1-4 % error) |
+|  | conf 0-2 | ignore |
+| inst / seg (+ inst_conf) | pseudo | a hint for what / where, not geometry |
+| people (temporal SMPL layer, already in scene_auto.json) | hard | keep as is (rule 5) |
+| far building facades (objects_farbld_v2.json, fit from pseudo depth) | far | a hint: build the building where the photos confirm it |
+
+
+Record every change in decisions.jsonl (one JSON object per line; one line per change, or per batch measured together):
+  {"round": n, "objects": [ids], "change": "what you changed", "why": "...",
+   "label_layers_used": [...], "confidence_tier": {"<layer>": "<tier relied on, e.g. A / B / C / U / conf4 / conf3 / pseudo / semi-GT>"},
+   "metrics_before": {"err_c": x, "hole": x}, "metrics_after": {"err_c": x, "hole": x}, "kept": true|false}
+label_layers_used is a list from: boxcheck_tiers, pose_v2, structure, depth/depth_conf, inst/seg, points, far_facades,
+photo_only (photo_only = decided from the photos / renders alone, no new label layer); confidence_tier gives, for each
+layer used, the tier you relied on. metrics_before / after are `./blk metrics` referee numbers around that change. Also
+record changes you tried and reverted (kept false).
+Budget: at most 150 blk calls.
+
+When you are done, write NOTES.md (in Chinese) explaining clearly how you did it: your strategy, the code /
+fitting methods you used, what you changed and why, which new label layers helped and which did not, what you
+could not fix, the remaining hole regions, the final blk metrics against the gate targets, the final `./blk ad` output, and (if a target was missed) the section "未达标原因".

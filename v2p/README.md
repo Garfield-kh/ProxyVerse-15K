@@ -96,7 +96,7 @@ Scene export:
 - outdoor: `export_outdoor.py`, `fixrules.py`, `persist.py --fps <fps>`, `fixground.py --no_g` or `fixground_gs.py`, optional `smoothcam.py`;
 - indoor: `export_indoor.py --d_cats wall --min_cells 12`, `fixrules.py`, `indoor_fix.py fix`, `indoor_rules.py fix --fps <fps>`, `persist.py --fps 15 --cam_margin 0.3`.
 
-The result is a proxy scene json (`scene_r41.json` / `<key>.json`); the renderer is not part of this repository.
+The result is a proxy scene json (`scene_r41.json` / `<key>.json`); the scene renderer is in `harness/` (see `harness/README.md`).
 
 Expected output that is not an error: every GPU step prints `Warning, cannot find cuda-compiled version of RoPE2D, using a slow
 pytorch version instead` (the pure PyTorch fallback of the Pi3 code). `test_oi_gpu.sh` leaves empty `W0_bad` files in its output

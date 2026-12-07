@@ -1,0 +1,158 @@
+Build the GOLD-STANDARD blockout of one real scene ({key}, indoor video (building interior), metric ground-truth package).
+
+A blockout is a simplified 3-D model made of a few geometric primitives (see FORMAT.md). An automatic pipeline
+produced scene_auto.json; it has the usual automatic defects. Produce a gold-standard version, in the way you
+think best, and write it to scene.json in this directory.
+
+Materials in this directory:
+- points.npz: ground-truth points (P, metres, z up), back-projected from the Nymeria MPS semi-dense point cloud (closed-loop SLAM ground truth, metric) projected into each camera (sparse: only textured surfaces)
+- cameras.json: intrinsics / camera-to-world poses of every frame of the video
+- frames/: 16 key frames of the video (frame_XXXX.jpg = frame number XXXX)
+- scene_auto.json: the automatic blockout (start point); scene.json is a copy of it for you to replace
+- FORMAT.md: the scene format, the primitive shapes and how they are rendered, the metrics
+- ./blk: renders / evaluates any scene.json of this scene (run ./blk without arguments for help; images can be
+  looked at with your image viewer). It is the only renderer; it compares with held-out sensor depth.
+Python 3 with numpy / scipy / opencv is available. No network.
+
+Gold standard (acceptance criteria):
+1. Structure complete: floor, every wall and the ceiling are continuous panels without gaps (doors / windows may stay open).
+2. Every object is a FEW MEANINGFUL primitives that say what it is: cabinets / counters / dressers one solid box;
+   sinks / washbasins / bathtubs / drawers hollow (tray, or cup when round); tables a top slab plus legs; round
+   things (bins, pots, round tables, columns, toilet bowls) cylinders / cups; shelves side boards plus shelf boards.
+   No clouds of tiny boxes; meaningless fragments and duplicates removed.
+4. STRICT ACCEPTANCE GATE (referee frames, `./blk metrics scene.json`; the start = scene_auto.json):
+   a. err_c must drop by at least 25 % vs the start: start {err_c0:.4f} -> target <= {target_err_c:.4f}.
+   b. hole <= {target_hole:.4f} (= the larger of 0.005 and one third of the start hole {hole0:.4f}). In NOTES.md list every hole region
+      that remains, with what it is.
+   c. Work in ROUNDS. One round = `./blk view` on several frames (spread over the video) -> fix the biggest visible problem
+      -> `./blk metrics`. Do at least 3 full rounds and log them in decisions.jsonl (field "round"). Passing the gate early
+      is not the end: keep improving until a round gives less than 1 % relative err_c gain AND the visual checklist below
+      is done.
+   d. Visual checklist: structure continuous without holes; indoor furniture built from meaningful parts; no fragment clouds
+      (rules 6 and 7 below).
+   e. If (a) or (b) truly cannot be reached, deliver anyway and add a section "未达标原因" to NOTES.md that names the
+      specific regions responsible (e.g. mirror reflections, glass, open doorways into unscanned rooms, things moved after the
+      scan) with the frames where they show.
+   Final scoring uses other held-out frames than blk metrics, so build real geometry, do not overfit the referee numbers.
+5. Leave moving objects (kind dynamic / human, per-frame boxes) and the frames unchanged. PEOPLE IN THIS START = the people layer
+   (kind human; src says which: dataset GROUND TRUTH bodies (SMPL-X / ADT skeleton, metric, highest trust) or the temporal multi-person
+   SMPL estimate: one track per person over the sequence, fixed body height per person, per-frame skeleton joints in "poses",
+   facing from the skeleton). This layer is HARD: keep every person, its
+   boxes, size, yaw and "poses" exactly as they are; never replace a person by a template / default-pose mannequin, never delete
+   its poses or regenerate its boxes, never add people from other layers (pose_v2 etc.); never delete a person (only rescale / re-land). ONE exception (people landing):
+   a person must touch its support in EVERY frame -- the ground under it, or the top of a solid it stands on -- and no body part
+   may be inside a solid (no clipping into walls, benches, cars, steps). The start already lands every person frame by frame. If you
+   change the ground or a solid under or next to a person, re-land that person: shift its box AND its pose joints of the affected
+   frames by the same vertical offset only, nothing else; if a solid clips a person, fix the solid, not the person
+   (`blk ad` R01 / R02). scene.json must be valid per FORMAT.md.
+{note}
+
+6. INDOOR RULE CARD (HARD, next to rule 4). The depth error barely sees thin slits between wall panels, a wavy floor or a
+   fragment, so do not trade them for err_c / hole. `./blk ad scene.json` runs the regression checks (PASS/FAIL per item + a top
+   view); `./blk metrics` prints the same as one "OC:" line. Reference = newlabels/labels/structure.json (walls / floors /
+   ceilings / doors / windows fitted to the Nymeria MPS semi-dense point cloud; semi-GT; plane n.x + d = 0, polygon outer_uv in the entity frame).
+   a. Floor: one continuous surface per floor level (category floor) over the whole room, under the furniture too, meeting
+      the wall base without a gap.
+   b. Walls: every wall a continuous panel from the floor to the ceiling (category wall) on its structure-layer plane, built as
+      a few large boxes (one per plane segment), never as stacks of thin strips; neighbouring walls meet at the corners
+      without slits. Doors and windows are openings filled by door / window entities as the photos show them (door leaf open
+      or closed as filmed; window = frame + glass pane); no other holes.
+   c. Ceiling: continuous wherever the photos or the sensor show it. If the structure layer has no ceiling and no photo shows
+      one, leave it out and say so in NOTES.md.
+   d. Flat floor: the floor top stays within 1 cm of its local 1 m plane and within 2 cm of the fitted floor plane of the
+      structure layer; never let vertices follow sensor noise. Real height changes (a platform, a threshold, steps) are
+      separate entities where the photos show them.
+   e. Furniture from templates: every object is a named entity of the right category made of a few meaningful parts (rule 2);
+      no fragments (no object whose envelope is thinner than 5 cm or smaller than 1 L: a thin board / mat / picture gets
+      5 cm or is merged into its parent, what cannot be built that way is removed) and no duplicates (two objects of one class
+      overlapping IoU >= 0.5 or one >= 80 % inside the other). Objects stand on the floor or on the body that carries them;
+      wall-mounted ones touch the wall.
+   f. Mirrors, glass and screens: where the sensor sees through glass or into a mirror reflection, build the real surface
+      (mirror / glass pane / window / screen) where it is, never geometry behind it to chase the depth; list every such region
+      in NOTES.md under "镜面/玻璃" with the frames and why the depth error remains there.
+   `./blk ad` items for this scene (ALL must PASS; start status in brackets):
+   (R01) people float/sink (per frame): float > 0.15 m / sink > 0.1 m 的人-帧数 = 0 [start: {st_R01}]
+   (R02) people inside solids: 盒内 > 30% 体积在实体里的人-帧 = 0 [start: {st_R02}]
+   (R03) fragments: 外包最短边 < 0.05 m 或体积 < 0.001 m³ 的物体数 = 0（地面散片只报告） [start: {st_R03}]
+   (R04) far ground lifted: > 100.0 m² [start: {st_R04}]
+   (R05) elevated / stacked ground pieces: 高出周围地面 ≥ 0.3 m 的分离地面片面积 ≤ max(2.0 m², 0.5% 地面) [start: {st_R05}]
+   (R06) paved ground / floor flatness (5 m): 5 m 窗口局部平面残差 > 3 cm 的面积 ≤ 5% [start: {st_R06}]
+   (R07) sidewalk flatness (2 m):  [start: {st_R07}]
+   (R08) ground boundary staircase / zigzag:  [start: {st_R08}]
+   (R10) tree shape (6h):  [start: {st_R10}]
+   (R11) anonymous solid fill: 匿名 / 无标签实心盒（≥1 m³）= 0 [start: {st_R11}]
+   (R14) default orientation (axis-aligned share):  [start: {st_R14}]
+   (R15) facade strips / floating plates:  [start: {st_R15}]
+   (R16) unattached overhead plates: 不附着顶片面积 ≤ 2.0 m² [start: {st_R16}]
+   An item that truly cannot pass goes into "未达标原因" with the regions and frames responsible.
+   PRIORITY ORDER (work and judge in this order):
+   1. Static whole-room structure, CLOSED: floor, walls, ceiling of every room the clip enters or looks into. If the photos show
+      only one or two walls of a room, still close the whole room (infer the other walls / ceiling from the floor extent, the
+      structure layer, the points and the room's visible corners) and mark every inferred entity with "inferred": true and a
+      short "evidence" string; never leave a room as a single free-standing wall.
+   2. Furniture and objects as template entities (rule 2 / e), each one's facing (yaw) decided from the photos (the side the
+      seat / screen / doors / drawers face in the frames), never a default orientation; ground-truth boxes (if any) win.
+   3. Dynamic people: the people layer must be continuous over the whole clip (one track per person, no gaps / jumps / swaps),
+      feet on the floor or seated on the seat, no clipping into furniture.
+   4. Details last (small objects, decor), never at the cost of 1-3.
+   Deleting: remove an object of the start only with evidence from at least TWO photos (list the frame numbers in decisions.jsonl);
+   people are never deleted, only rescaled / re-landed. Fragments must be 0.
+
+7. VISUAL CHECKLIST (HARD; the defects most often found when blockouts are reviewed frame by frame).
+   Before you deliver, go through the clip with `./blk view` (start, middle, end and every frame where the view turns into
+   another part of the room) and fix every item below; in NOTES.md add a section "VISUAL CHECKLIST" with one line per item:
+   what you checked, on which frames, what you fixed (or why it does not apply here).
+   a. Closed room shell: no background showing through slits between wall panels, between wall and floor or wall and
+      ceiling; walls reach the ceiling; the wall behind furniture is there where the photo shows wall.
+   b. No phantom structure: no wall, panel or ceiling piece where the photo shows a doorway, open space or another room
+      (check each wall against at least two frames that see it).
+   c. Right category and shape for every object: tables top + legs, chairs seat + back + legs, sofas / beds with their real
+      blocks, shelves side boards + shelf boards, sinks / bathtubs hollow, round things cylinders; nothing built as a plain box
+      when the photo shows a clearly different shape.
+   d. Everything the photos show is built at its real size (beds, sofas, tables, chairs, cabinets, shelves, appliances,
+      screens, lamps, plants, radiators, curtains ...); nothing floating, nothing sunk into the floor or a wall.
+      Trees (also large potted trees and any tree seen outside a window you build): one object = one trunk (vertical "cyl")
+      + exactly ONE crown (shape "ell"; "cone" only for a conifer the photos show as conical), crown base on the trunk top,
+      trunk foot on the floor / pot / ground; never a stack of cylinders or boxes as a crown (leafy house plants may keep
+      stem + leaf planes).
+   e. Doors and windows as filmed: door leaves where the photo shows them, window frames + glass pane in their openings,
+      mirrors on the wall surface.
+   f. No fragments: no object whose envelope is thinner than 5 cm or smaller than 1 L, including small plates whose thickness
+      sits right at that limit; a base, foot or plate belongs to its parent entity (absorbed by the parent's template) or is removed.
+   g. Flat floor: look at the floor near the camera in several frames: one flat surface, rugs / mats as separate thin entities
+      on top of it, no steps, bumps or waves; `./blk ad` R06 must PASS.
+   h. People: the start's people layer (if any) is a GROUND-TRUTH body layer (dataset SMPL-X / skeleton) or the temporal multi-person SMPL layer: keep it (rule 5); a clip without
+      people gets no person (never add template people).
+   i. Room closure: walk through the clip and check that every room seen is closed (floor + walls + ceiling), inferred parts
+      marked "inferred": true; no free-standing single walls.
+
+NEW LABEL LAYERS. This package carries the dataset's GROUND TRUTH, in newlabels/ (read newlabels/SOURCES.md first):
+- GT mesh: newlabels/labels/mesh_crop.npz (V metres z up, F triangles; house (semi-dense SLAM points turned into a mesh / planes; sparse on blank walls), cropped to the camera range +-6 m);
+- structure layer: newlabels/labels/structure.json (walls / floor / ceiling fitted to that mesh; v0.2 entities: plane + outer_uv in the entity frame);
+- GT depth of the visible frames: newlabels/sensor_depth/<frame>.png (uint16 mm); points: newlabels/points.npz (= points.npz here);
+- all frames: newlabels/frames_all/ (32 key frames in newlabels/frames/), package cameras newlabels/cameras.json.
+bridge/FRAME_MAP.json and bridge/LABELS_TO_SCENE.json are identity here (package world = scene world, metres, z up).
+Use them wherever they make the blockout better.
+
+HOW FAR EACH LABEL LAYER CAN BE TRUSTED (from newlabels/SOURCES.md). THIS PACKAGE IS GROUND TRUTH: use it directly and decisively.
+| layer | tier | use it as |
+|---|---|---|
+| points.npz / blk referee depth / newlabels/sensor_depth | GT | the real geometry (dataset ground truth, metres) |
+| newlabels/labels/mesh_crop.npz (V, F) | GT | the dataset's ground-truth mesh of the static house (semi-dense SLAM points turned into a mesh / planes; sparse on blank walls): fit walls / floor / ceiling / built-ins to it |
+| newlabels/labels/structure.json | semi-GT | walls / floor / ceiling planes fitted to that GT mesh (5 cm grid): use directly; extend only where photos / mesh show it |
+| scene_auto.json objects | auto | the automatic pipeline's result: a start, not a reference |
+
+
+Record every change in decisions.jsonl (one JSON object per line; one line per change, or per batch measured together):
+  {"round": n, "objects": [ids], "change": "what you changed", "why": "...",
+   "label_layers_used": [...], "confidence_tier": {"<layer>": "<tier relied on, e.g. GT / semi-GT / auto>"},
+   "metrics_before": {"err_c": x, "hole": x}, "metrics_after": {"err_c": x, "hole": x}, "kept": true|false}
+label_layers_used is a list from: gt_objects, gt_mesh, structure, gt_depth/points,
+photo_only (photo_only = decided from the photos / renders alone, no new label layer); confidence_tier gives, for each
+layer used, the tier you relied on. metrics_before / after are `./blk metrics` referee numbers around that change. Also
+record changes you tried and reverted (kept false).
+Budget: at most 200 blk calls.
+
+When you are done, write NOTES.md (in Chinese) explaining clearly how you did it: your strategy, the code /
+fitting methods you used, what you changed and why, which new label layers helped and which did not, what you
+could not fix, the remaining hole regions, the final blk metrics against the gate targets, the final `./blk ad` output, and (if a target was missed) the section "未达标原因".
