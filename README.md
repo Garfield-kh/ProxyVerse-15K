@@ -16,6 +16,12 @@
 
 </div>
 
+## Updates
+
+- The gold-standard part of the data-generation harness is released in [`harness/`](harness/), with one end-to-end sample
+  per line (outdoor, indoor, nuScenes, Waymo) on [Hugging Face](https://huggingface.co/datasets/kehong/ProxyVerse-15K-data/tree/main/harness/gold_samples).
+  The open-model version of the harness is still being organized.
+
 ## Highlights
 
 - **Real video ↔ editable 3D proxy, at scale.** Every clip comes with a 4D proxy scene: typed primitives, posed object and human
@@ -89,14 +95,13 @@ tools/run_baselines/     inputs for both baselines from the 9 sample clips
 tools/frames_mp4/        restore image frames from the compact frame files of the dataset
 tools/ext_drive_edit/    external driving video -> v2p -> proxy edit -> p2v
 docs/                    data overview, weights, script index, quick start
+harness/                 data-generation harness: gold-standard branch (open-model branch in preparation)
 ```
-
-The data-generation harness will be released separately.
 
 ## Limitations
 
 - The 9 sample clips are the runnable example; the full test inputs used for the paper tables are not distributed.
-- The proxy renderer is not part of this repository, so v2p output stops at the scene json.
+- v2p output stops at the scene json; the scene renderer is in `harness/` (see `harness/README.md`).
 - GPU inference is not bit-reproducible across machines; compare metrics, not checksums.
 
 ## License

@@ -20,7 +20,7 @@ usage: EXT_CAMS=<W>/v2p_in/cams python pipeline/to_ctl_scene.py --key K --export
 import argparse, json, math, os, sys, zlib, hashlib
 sys.dont_write_bytecode = True
 import numpy as np
-if not os.environ.get("PV_VT_DIR"): sys.exit("set PV_VT_DIR (directory of vehicle_templates_v4.py of the scene renderer, not part of this repository)")
+if not os.environ.get("PV_VT_DIR"): sys.exit("set PV_VT_DIR (directory of vehicle_templates_v4.py of the scene renderer: harness/ad/gold/src/code/blockout_gold/gold_seqrun_v20/vehicle_tmpl)")
 sys.path.insert(0, os.environ["PV_VT_DIR"])
 import vehicle_templates_v4 as VT
 STATIC_CLS = {"tree", "bush", "shrub", "hedge", "pole", "street_lamp", "traffic_light", "traffic_sign", "fence", "railing", "barrier", "traffic_cone", "wall"}

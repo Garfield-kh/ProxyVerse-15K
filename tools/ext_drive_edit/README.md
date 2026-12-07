@@ -3,8 +3,7 @@
 Takes the front-camera video of an external driving dataset (PandaSet and Argoverse 2, not used in the paper), infers a proxy scene
 with the v2p baseline, edits the trajectories of pedestrians or vehicles in the proxy, renders the proxy video and generates the
 edited photo-realistic video with the p2v baseline. The chain uses the two released baselines and a scene renderer; nothing is
-retrained. The scene renderer is not included: the rendering steps need an external renderer, specified through
-`PV_RENDER_GN_DIR`, `PV_TAPE_DIR`, `PV_RENDER_PATH` and `PV_VT_DIR` (see **Renderer** below); the v2p, edit and p2v steps are not affected.
+retrained. The scene renderer is the one in `harness/` (see **Renderer** below).
 
 Examples: 14 clips with 52 edits (videos, scenes, edit plans) are hosted with the dataset (`examples/ext_drive_edit/` of the
 Hugging Face data repository). Two of them (`pandaset_030` person edits, `pandaset_106` vehicle edits; scenes, edited scenes, plans
@@ -73,11 +72,18 @@ export PANDASET_ROOT=<dir with the 001 002 ... sequences>  AV2_ROOT=<dir with va
 GPU ids are always passed as arguments (the scripts set `CUDA_VISIBLE_DEVICES`); the optional `cores` argument pins with
 `taskset -c`, and every process runs under `nice -n 10`.
 
-**Renderer.** The scene renderer (`render_gn.py`, `tape_render.py`, `vehicle_templates_v4.py` and their helper modules) is not part
-of this repository. The rendering steps (`pipeline/render.sh`, `pipeline/edit_render.py`) and the scene conversion
-(`pipeline/to_ctl_scene.py`) need `PV_RENDER_GN_DIR`, `PV_TAPE_DIR`, `PV_RENDER_PATH` (further module directories, separated by
-`:`) and `PV_VT_DIR` pointing to a renderer installation; without them they stop with a message. The v2p, edit and p2v steps do not
-need the renderer.
+**Renderer.** The rendering steps (`pipeline/render.sh`, `pipeline/edit_render.py`) and the scene conversion
+(`pipeline/to_ctl_scene.py`) use the scene renderer in `harness/ad/gold/` (PyTorch, GPU or CPU; see `harness/README.md`):
+
+```
+G=<repo>/harness/ad/gold
+export V2B_PROJ=$G/src V2B_HV=$G/hv
+export PV_RENDER_GN_DIR=$G/src/code/blockout_gold/gold_seqrun_v20/gold_new
+export PV_TAPE_DIR=$G/src/blockout/lowcost_v21/ds_loop_v22/g4/full/tape_v36
+export PV_VT_DIR=$G/src/code/blockout_gold/gold_seqrun_v20/vehicle_tmpl
+```
+
+Without these variables they stop with a message. The v2p, edit and p2v steps do not need the renderer.
 
 ## Commands
 

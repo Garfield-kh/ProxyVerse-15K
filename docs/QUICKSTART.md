@@ -120,8 +120,8 @@ The CPU post-processing for outdoor (`export_outdoor.py`, `fixrules.py`, `persis
 `indoor_rules.py fix --fps 15`, `persist.py --fps 15 --cam_margin 0.3`) is described in `v2p/README.md`.
 A run succeeded when `$O/GPU_DONE` exists, `$O/gpu_bad` is empty and the last line of `$O/status` is `GPU_DONE failed stages [ ]`.
 
-Memory: about 18 GB per A/B/C process and about 23 GB for the D head. The proxy renderer is not part of this release, so v2p output
-stops at the scene json.
+Memory: about 18 GB per A/B/C process and about 23 GB for the D head. v2p output stops at the scene json; the scene renderer is in
+`harness/` (see `harness/README.md`).
 
 ### 2. p2v: first frame + proxy rendering + text → 49-frame video
 
@@ -176,9 +176,6 @@ not describe how to rebuild them from the unpacked data. The lists of training c
 
 - **Paper tables cannot be fully reproduced from the release.** The test inputs used for the tables (v2p labels, BEV records and
   items tables; p2v test index and stored input windows) are not distributed. The 9 sample clips are the runnable minimal example.
-- **The proxy renderer is not part of this repository.** v2p output stops at the scene json. The rendering steps of
-  `tools/ext_drive_edit/` need an external renderer, specified through `PV_RENDER_GN_DIR`, `PV_TAPE_DIR`, `PV_RENDER_PATH` and `PV_VT_DIR`
-  (see its README); the v2p, p2v and edit steps are not affected.
 - Re-running the data construction does not reproduce scenes object for object.
 - v2p GPU inference is not bit-reproducible; repeated runs on the same machine have identical structure and differ by about 1e-4
   in a few values.

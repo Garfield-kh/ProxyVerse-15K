@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""q - cheap local queries on a blockout scene (no blk budget, no renderer). Default scene = scene.json; --scene S for another
+(e.g. scene_auto.json or brief/prev_attempt_scene.json). Coordinates: scene units; distances / sizes are also printed in metres.
+
+  ./q frame F [--cat person,bag,...] [--max N]   entities visible in frame F: id, category, image bbox [x0 y0 x1 y1] px, depth m, size m
+  ./q id ID [ID ...] [--boxes]                   compact entity description (boxes / poses / parts summarised; --boxes = all boxes)
+  ./q parts BUILDING_ID                          parts of a building (name, role, kind, centre, size m)
+  ./q near X Y R_m [--cat C]                     entities whose centre is within R_m metres of (X, Y) (scene units)
+  ./q pix F U V                                  entities whose image bbox in frame F contains pixel (U, V), nearest first
+  ./q ray F U V                                  ground point under pixel (U, V) of frame F (ray x local ground from points.npz)
+  ./q gaps F                                     photo person boxes (M2F, brief/people_gaps.json) of frame F with no person in the START render
+  ./q people [--frame F]                         person table (id, frames, height m, seated?, mean position)
+  ./q diff A.json B.json                         ids only in A / only in B (by category)
+  ./q copy SRC.json ID [ID ...]                  copy entities from SRC.json into the scene (--scene, default scene.json) unchanged
+  ./q draw F [--cat person] [-o out.jpg]         photo of frame F with the projected bboxes + ids of the scene drawn on it (look at it)
+Run several q / blk commands in ONE shell command (`;` or a for loop): every shell command counts against your execution budget."""
+import json, os, sys
+import numpy as np
+D = os.path.dirname(os.path.abspath(__file__))
+a = sys.argv[1:]
+if not a or a[0] in ("-h", "--help"):
+    print(__doc__); sys.exit(0)
+
+
+def opt(name, default=None, flag=False):
+    global a
+    if name in a:
+        i = a.index(name)
+        if flag:
+            a = a[:i] + a[i + 1:]; return True
+        v = a[i + 1]; a = a[:i] + a[i + 2:]; return v
+    return False if flag else default
+
+
+SC = opt("--scene", "scene.json"); CAT = opt("--cat"); MAXN = int(opt("--max", "80")); OUTP = opt("-o"); BOX = opt("--boxes", flag=True)
+FR = opt("--frame")
+S = json.load(open(SC if os.path.isabs(SC) else os.path.join(os.getcwd(), SC)))
+SCALE = float((S.get("scale_ref") or {}).get("metres_per_unit") or 1.0)
+CAMS = {c["frame"]: c for c in json.load(open(os.path.join(D, "cameras.json")))["frames"]}
+W, H = S.get("width", 960), S.get("height", 540)
+OBJ = S["objects"]; BYID = {o["id"]: o for o in OBJ}
+cats = set(CAT.split(",")) if CAT else None
+
+
+def corners_box(b):
+    c = np.array(b["center"], float); s = np.array(b["size"], float) / 2; R = np.array(b.get("R") or np.eye(3), float)
+    return np.array([c + R @ (s * [x, y, z]) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
+
+
+def box_at(o, f):
+    bs = o.get("boxes") or []
+    for b in bs:
+        if b.get("frame") == f:
+            return b
+    if bs and (o.get("kind") in ("static", "stuff") or all(b.get("frame", -1) == -1 for b in bs)):
+        return bs[0]
+    return None
+
+
+def corners(o, f):
+    pts = []
+    for p in o.get("parts") or []:
+        if "center" in p and "size" in p:
+            pts.append(corners_box(p))
+    if not pts and o.get("poly"):
+        v = np.array(o["poly"], float); h = float(o.get("height") or 0)
+        pts.append(np.vstack([v, v + [0, 0, h]]))
+    if not pts:
+        b = box_at(o, f)
+        if b is None:
+            return None
+        pts.append(corners_box(b))
+    return np.vstack(pts)
+
+
+def project(P, f):
+    c = CAMS[f]; T = np.array(c["c2w"], float); K = np.array(c["K"], float)
+    q = (P - T[:3, 3]) @ T[:3, :3]
+    z = q[:, 2]; uv = (q @ K.T); uv = uv[:, :2] / np.maximum(uv[:, 2:], 1e-9)
+    return uv, z
+
+
+def bbox(o, f):
+    P = corners(o, f)
+    if P is None:
+        return None
+    uv, z = project(P, f)
+    if (z > 1e-6).sum() == 0:
+        return None
+    if (z <= 1e-6).any():                      # partly behind the camera: clip by using front corners only
+        uv = uv[z > 1e-6]
+    x0, y0 = np.clip(uv.min(0), [0, 0], [W, H]); x1, y1 = np.clip(uv.max(0), [0, 0], [W, H])
+    if x1 - x0 < 1 or y1 - y0 < 1:
+        return None
+    dep = float(np.median(z[z > 1e-6])) * SCALE
+    return [int(x0), int(y0), int(x1), int(y1)], dep
+
+
+def centre(o):
+    P = corners(o, None) if (o.get("parts") or o.get("poly")) else None
+    if P is None:
+        bs = o.get("boxes") or []
+        if not bs:
+            return None
+        return np.mean([b["center"] for b in bs], 0)
+    return P.mean(0)
+
+
+def size_m(o, f=None):
+    P = corners(o, f if f is not None else (o.get("boxes") or [{}])[0].get("frame"))
+    if P is None:
+        return None
+    return np.round((P.max(0) - P.min(0)) * SCALE, 2).tolist()
+
+
+def short(o):
+    d = {}
+    for k, v in o.items():
+        if k == "boxes":
+            fr = [b.get("frame") for b in v]
+            d["boxes"] = v if BOX else dict(n=len(v), frames=f"{min(fr)}..{max(fr)}" if fr else "", first=v[0] if v else None)
+        elif k == "poses":
+            d["poses"] = f"<{len(v)} frames of joints>"
+        elif k == "parts":
+            roles = {}
+            for p in v:
+                roles[p.get("role", "?")] = roles.get(p.get("role", "?"), 0) + 1
+            d["parts"] = dict(n=len(v), by_role=roles, names=[p.get("name") for p in v][:30])
+        elif k == "poly":
+            d["poly"] = f"<{len(v)} vertices> first {v[0]}"
+        else:
+            s = json.dumps(v, ensure_ascii=False, default=str)
+            d[k] = v if len(s) < 300 else s[:300] + "..."
+    return d
+
+
+cmd = a[0]
+if cmd == "frame":
+    f = int(a[1]); rows = []
+    for o in OBJ:
+        if cats and o.get("category") not in cats:
+            continue
+        r = bbox(o, f)
+        if r:
+            rows.append((r[1], o["id"], o.get("category"), r[0], size_m(o, f)))
+    rows.sort()
+    print(f"frame {f}: {len(rows)} entities visible" + (f" (cat {CAT})" if CAT else "") + "; depth m, size m [x y z]")
+    for dep, i, c, bb, sz in rows[:MAXN]:
+        print(f"{i}\t{c}\tbbox {bb}\tdepth {dep:.1f}\tsize {sz}")
+    if len(rows) > MAXN:
+        print(f"... {len(rows) - MAXN} more (--max)")
+elif cmd == "id":
+    for i in a[1:]:
+        o = BYID.get(i)
+        print(json.dumps(short(o), ensure_ascii=False, default=str) if o else f"{i}: not found")
+elif cmd == "parts":
+    o = BYID[a[1]]
+    for p in o.get("parts") or []:
+        print(p.get("name"), p.get("role"), p.get("kind", ""), "c", np.round(p["center"], 4).tolist(), "size_m", np.round(np.array(p["size"]) * SCALE, 2).tolist())
+elif cmd == "near":
+    x, y, r = float(a[1]), float(a[2]), float(a[3]) / SCALE; rows = []
+    for o in OBJ:
+        if cats and o.get("category") not in cats:
+            continue
+        c = centre(o)
+        if c is not None and np.hypot(c[0] - x, c[1] - y) <= r:
+            rows.append((np.hypot(c[0] - x, c[1] - y) * SCALE, o["id"], o.get("category"), np.round(c, 4).tolist()))
+    for d_, i, c, cc in sorted(rows)[:MAXN]:
+        print(f"{i}\t{c}\tdist {d_:.1f} m\tcentre {cc}")
+elif cmd == "pix":
+    f, u, v = int(a[1]), float(a[2]), float(a[3]); rows = []
+    for o in OBJ:
+        r = bbox(o, f)
+        if r and r[0][0] <= u <= r[0][2] and r[0][1] <= v <= r[0][3]:
+            rows.append((r[1], o["id"], o.get("category"), r[0]))
+    for dep, i, c, bb in sorted(rows)[:MAXN]:
+        print(f"{i}\t{c}\tbbox {bb}\tdepth {dep:.1f} m")
+elif cmd == "ray":
+    f, u, v = int(a[1]), float(a[2]), float(a[3]); c = CAMS[f]; T = np.array(c["c2w"], float); K = np.array(c["K"], float)
+    d = T[:3, :3] @ np.linalg.solve(K, [u, v, 1.0]); o0 = T[:3, 3]
+    P = np.load(os.path.join(D, "points.npz"))["P"]
+    if len(P) > 400000:
+        P = P[np.random.default_rng(0).choice(len(P), 400000, replace=False)]
+    hit = None
+    for t in np.linspace(0.02, 3.0, 600) / max(1e-9, np.linalg.norm(d)):
+        p = o0 + d * t; m = np.hypot(P[:, 0] - p[0], P[:, 1] - p[1]) < 1.0 / SCALE
+        if m.sum() < 20:
+            continue
+        gz = np.quantile(P[m, 2], 0.1)
+        if p[2] <= gz:
+            hit = (p, gz, int(m.sum())); break
+    if hit:
+        p, gz, n = hit
+        print(f"ground hit at {np.round(p, 5).tolist()} (local ground z {gz:.5f} from {n} points); distance {np.linalg.norm(p - o0) * SCALE:.1f} m")
+    else:
+        print("no ground hit along the ray within the point cloud")
+elif cmd == "gaps":
+    f = int(a[1]); g = json.load(open(os.path.join(D, "brief", "people_gaps.json")))
+    have = sorted(int(k) for k in g if not k.startswith("_"))
+    if str(f) not in g:
+        f2 = min(have, key=lambda x: abs(x - f)); print(f"(frame {f} has no coverage data; nearest frame {f2}; frames with data: {have})"); f = f2
+    e = g[str(f)]
+    print(f"frame {f}: photo persons {e['photo_n']} (>= {g.get('_minh', '?')} px), start render {e['render_n']}; unmatched photo boxes (x0 y0 x1 y1 score):")
+    for b in e["unmatched"]:
+        print("  ", b)
+elif cmd == "people":
+    f = int(FR) if FR else None; rows = []
+    for o in OBJ:
+        if o.get("category") != "person":
+            continue
+        bs = o.get("boxes") or []
+        if f is not None and not any(b.get("frame") == f for b in bs):
+            continue
+        fr = [b.get("frame") for b in bs]; hz = np.median([b["size"][2] for b in bs]) * SCALE if bs else 0
+        hp = o.get("person_h_m") or 0; seated = "seated?" if hp and hz < 0.8 * hp else ""
+        c = np.mean([b["center"] for b in bs], 0) if bs else [0, 0, 0]
+        rows.append(f"{o['id']}\t{o.get('src', '')[:24]}\tframes {min(fr) if fr else '-'}..{max(fr) if fr else '-'} ({len(fr)})\tbox_h {hz:.2f} m\tperson_h {hp}\t{seated}\tmean {np.round(c, 4).tolist()}")
+    print(f"{len(rows)} persons" + (f" in frame {f}" if f is not None else "")); print("\n".join(rows[:max(MAXN, 250)]))
+elif cmd == "diff":
+    A = {o["id"]: o for o in json.load(open(a[1]))["objects"]}; B = {o["id"]: o for o in json.load(open(a[2]))["objects"]}
+    for nm, ids, src in (("only in " + a[1], set(A) - set(B), A), ("only in " + a[2], set(B) - set(A), B)):
+        byc = {}
+        for i in ids:
+            byc.setdefault(src[i].get("category"), []).append(i)
+        print(nm + ":", {k: len(v) for k, v in byc.items()})
+        for k, v in byc.items():
+            print("  ", k, sorted(v)[:60])
+elif cmd == "copy":
+    src = {o["id"]: o for o in json.load(open(a[1]))["objects"]}; n = 0
+    for i in a[2:]:
+        if i in BYID:
+            print(i, "already in", SC); continue
+        if i not in src:
+            print(i, "not in", a[1]); continue
+        OBJ.append(src[i]); n += 1
+    json.dump(S, open(SC, "w")); print(f"copied {n} entities into {SC}")
+elif cmd == "draw":
+    import cv2
+    f = int(a[1]); im = cv2.imread(os.path.join(D, "newlabels", "frames_all", f"{f:05d}.jpg"))
+    for o in OBJ:
+        if cats and o.get("category") not in cats:
+            continue
+        r = bbox(o, f)
+        if not r:
+            continue
+        (x0, y0, x1, y1), dep = r
+        if (x1 - x0) * (y1 - y0) > 0.6 * W * H:
+            continue
+        col = (0, 0, 255) if o.get("category") == "person" else (255, 160, 0)
+        cv2.rectangle(im, (x0, y0), (x1, y1), col, 1); cv2.putText(im, o["id"][-14:], (x0, max(10, y0 - 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.33, col, 1)
+    out = OUTP or os.path.join(D, "review", f"q_draw_{f}.jpg"); os.makedirs(os.path.dirname(out), exist_ok=True); cv2.imwrite(out, im)
+    print("image:", out)
+else:
+    print(__doc__); sys.exit(1)
