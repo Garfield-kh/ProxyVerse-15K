@@ -15,6 +15,30 @@ Raw input: `$V2B_PROJ/data/nymeria/raw/<seq>/` with `metadata`, `recording_head.
 and `metadata` + `recording_head.zip` for every other recording of the location (19 recordings for Loc_04, about 16 GB; the sample lists them in
 `input/OTHER_RECORDINGS.md`). The whole-house points of all recordings build the room shell.
 
+### Location manifest for a raw rebuild
+
+Create `$V2B_PROJ/code/blockout_gold/indoor_v30/add60/structure/locs.json` before running the shell step. Set
+`locs.Loc_04` to the full list of recording directory names for the location, including the selected sequence. Set
+`main.Loc_04` to the recording that defines the reference coordinate frame. It must appear in that list. For the sample
+use the recording ending in `_5adv12` as reference and the one ending in `_42epvf` as the selected sequence.
+
+For example, with the 19 recording names in a plain text file (one name per line), run this from the structure directory
+in a fresh project. The example refuses to overwrite an existing manifest.
+
+```sh
+python3 - recordings.txt <<'PY'
+import json, sys
+names = [line.strip() for line in open(sys.argv[1]) if line.strip()]
+assert len(set(names)) == len(names) == 19
+ref, = [n for n in names if n.endswith("_5adv12")]
+assert any(n.endswith("_42epvf") for n in names)
+with open("locs.json", "x") as f:
+    json.dump({"locs": {"Loc_04": names}, "main": {"Loc_04": ref}}, f)
+PY
+```
+
+The prepared scene in the existing sample archive can also be used to start directly at the teacher stage.
+
 ## 1. Start scene (`start/nym_gold_start.sh`)
 
 ```
