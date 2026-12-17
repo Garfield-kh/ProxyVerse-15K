@@ -18,9 +18,10 @@
 
 ## Updates
 
+- The low-cost, open-model Harness is available for [driving](harness/ad/) and [indoor](harness/indoor/) scenes. Start with the [sample walkthrough](harness/README.md#start-with-a-driving-sample) or the [DeepSeek workflow](harness/ad/open_model/teacher/). Indoor reconstruction requires prepared scene and home priors.
+
 - The gold-standard part of the data-generation harness is released in [`harness/`](harness/), with one end-to-end sample
   per line (outdoor, indoor, nuScenes, Waymo) on [Hugging Face](https://huggingface.co/datasets/kehong/ProxyVerse-15K-data/tree/main/harness/gold_samples).
-  The [driving](harness/ad/) and [indoor](harness/indoor/) open-model pipelines are available. The indoor pipeline requires prepared scene and home priors. See [setup and scope](harness/README.md).
 
 ## Highlights
 

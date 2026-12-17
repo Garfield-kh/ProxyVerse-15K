@@ -48,6 +48,11 @@ def main():
             shutil.copytree(src / 'gold' / folder, proj / folder, dirs_exist_ok=True)
         if args.gold:
             shutil.copytree(src / 'gold/src', proj, dirs_exist_ok=True)
+        # The raw-data launchers run these helpers from the structure directory.
+        structure = proj / 'code/labelpack/structure'
+        structure.mkdir(parents=True, exist_ok=True)
+        for helper in ['struct_link_nus.py', 'struct_link_ad.py']:
+            shutil.copy2(src / 'gold/up' / helper, structure / helper)
         (dst / 'work/ext').mkdir()
         (proj / 'ext/pv_src').rename(dst / 'work/ext/pv_src')
         if args.sample:
