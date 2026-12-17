@@ -1,0 +1,13 @@
+# v2 module chain applied to a DeepSeek scene before the harness lanes (g12_v2chain_ng.sh default ORDER); [py=main|geomchk] m_<name> [args]
+m_empty_parts
+py=main m_lamp_attach
+py=main m_veh_interpen
+m_vehtmpl
+m_traj_bld
+m_slab_thin --only D46
+m_thin_bld
+m_float_out
+m_float2
+m_lampveg
+m_w1chain_ds
+m_vegsplit_ds

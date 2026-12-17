@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""g (release copy; see the README)"""
+
+import json, os, sys, subprocess, shutil, time, glob
+PP = (__import__('os').environ['V2B_PROJ'] + "/blockout/lowcost_v21/ds_loop_v22/physai_pilot")
+D = (__import__('os').environ['V2B_PROJ'] + "/blockout/lowcost_v21/ds_loop_v22"); H = f"{D}/harness_gold_v3"
+GPY = ((__import__('os').environ.get('PV_PY_GEOMCHK') or 'python')); OPY = ((__import__('os').environ.get('PV_PY_MAIN') or 'python'))
+V2 = (__import__('os').environ['V2B_PROJ'] + "/blockout/gold_seqrun_v20/v2far")
+ENVF = f"{D}/g4/g24/launchFREEZE7_gveh_d_thr.env"
+GATEW = f"export PHYSAI_INNER_GATE=$GATE_PY; export GATE_PY={PP}/code/gate_physai.py"
+LANES = {"ground": f"{PP}/code/lanes/GROUND2_LANE_physai.sh",
+         "buildings": f"{D}/g4/groundveh/bldlb3/BLD_RB2k.sh",
+         "trees": f"{D}/g4/treefinal/final/LANE_TREE_RBF_FINAL_v2.sh", "signs": f"{H}/ds/lanes/SIGN_SUPPORT_v2.sh"}
+OUT = os.path.abspath("g_out"); os.makedirs(OUT, exist_ok=True)
+
+def key():
+    if os.environ.get("G_KEY"): return os.environ["G_KEY"]
+    return open(".key").read().strip()
+
+def arg(name, default=None):
+    a = sys.argv
+    return a[a.index(name) + 1] if name in a and a.index(name) + 1 < len(a) else default
+
+def scene_path():
+    return os.path.abspath(arg("--scene", "scene.json"))
+
+def hist0():
+    os.makedirs(f"{OUT}/hist", exist_ok=True)
+    h = sorted(glob.glob(f"{OUT}/hist/scene_*.json"))
+    if not h and os.path.exists("scene.json"):
+        shutil.copy2("scene.json", f"{OUT}/hist/scene_000.json"); h = [f"{OUT}/hist/scene_000.json"]
+    return h
+
+def link(S, tag):
+
+    d = f"{OUT}/links/{tag}/{key()}/final"; os.makedirs(d, exist_ok=True)
+    p = f"{d}/scene.json"
+    if os.path.lexists(p): os.remove(p)
+    os.symlink(S, p); return p
+
+def sh(cmd, log, timeout=3600, env=None):
+    with open(log, "w") as f:
+        r = subprocess.run(["bash", "-c", cmd], stdout=f, stderr=subprocess.STDOUT, timeout=timeout, env=env, stdin=subprocess.DEVNULL)
+    return r.returncode
+
+def cmd_view():
+    sys.path.insert(0, (__import__('os').environ['V2B_PROJ'] + "/code/blockout_gold/gold_seqrun_v20/gold_new"))
+    import numpy as np, cv2
+    import render_gn as RG
+    S = scene_path(); sc = json.load(open(S)); K = key(); st = f"{V2}/_staging/{K}"
+    FT = json.load(open(f"{st}/referee/frames.json")); n = len(FT["frames"])
+    fr = [int(x) for x in arg("--frames", "").split(",") if x.strip()] or [int(round(i)) for i in np.linspace(0, n - 1, 6)]
+    w = 640; h = int(round(w * FT["height"] / FT["width"] / 2)) * 2
+    raster = RG.GR.Raster("cuda"); ims = RG.render_all(sc, fr, w / sc["width"], raster, os.path.dirname(S))
+    rows = []
+    for i, f in enumerate(fr):
+        ph = cv2.resize(cv2.imread(f"{st}/materials/frames_all/{f:05d}.jpg"), (w, h)); RG.namebox(ph, f"photo f{f}", 2)
+        im = ims[i] if isinstance(ims, list) else ims[f]; im = cv2.resize(im, (w, h)); RG.namebox(im, f"scene f{f}", 2)
+        rows.append(np.hstack([ph, im]))
+    o = arg("-o", f"{OUT}/view.jpg"); cv2.imwrite(o, np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85]); print("view frames", fr); print("image: " + os.path.relpath(o))
+
+def cmd_orbit():
+    import cv2, numpy as np
+    S = scene_path(); od = f"{OUT}/orbit"; os.makedirs(od, exist_ok=True)
+    rc = sh(f"{OPY} {__import__('os').environ['V2B_PROJ']}/code/blockout_gold/gold_seqrun_v20/gold_new/render_gn_v2.py --mode orbit --key {key()} --new {S} --out {od} --n 36 --new_name current",
+            f"{od}/render.log", 1800)
+    mp = f"{od}/orbit.mp4"
+    if rc or not os.path.exists(mp): print("orbit FAILED, see", f"{od}/render.log"); return
+    cap = cv2.VideoCapture(mp); frs = []; i = 0
+    while True:
+        ok, im = cap.read()
+        if not ok: break
+        if i % 6 == 0: frs.append(cv2.resize(im, (640, int(im.shape[0] * 640 / im.shape[1]))))
+        i += 1
+    frs = frs[:6]
+    while len(frs) % 2: frs.append(np.zeros_like(frs[0]))
+    grid = np.vstack([np.hstack(frs[j:j + 2]) for j in range(0, len(frs), 2)])
+    shutil.copy(mp, f"{OUT}/orbit.mp4"); cv2.imwrite(f"{OUT}/orbit.jpg", grid, [cv2.IMWRITE_JPEG_QUALITY, 85]); print("orbit video g_out/orbit.mp4"); print("image: g_out/orbit.jpg")
+
+def cmd_check():
+    S = scene_path(); K = key(); P = link(S, "check"); od = f"{OUT}/check"; os.makedirs(od, exist_ok=True)
+    env = dict(os.environ, OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2", MKL_NUM_THREADS="2", CUDA_VISIBLE_DEVICES="")
+    jobs = {"reg": f"{OPY} {H}/gate/registry_eval3/probe.py --scene {P} --out {od}/reg.json --key {K} --ref none --nosky --det road_intrusion,block_ahead,tilt_slab,slab_float,w2_float_slab,w7_thin,bld_float,float_parts,w6_patch",
+            "sign": f"{GPY} {H}/ds/signsup/m_sign_support_ds.py --in {P} --key {K} > {od}/sign.json",
+            "crown": f"{GPY} {D}/g4/treecrown/ev_crown.py B {K} {P} > {od}/crown.json"}
+    ps = {k: subprocess.Popen(["bash", "-c", c], stdout=open(f"{od}/{k}.log", "w"), stderr=subprocess.STDOUT, env=env, stdin=subprocess.DEVNULL) for k, c in jobs.items()}
+    for p in ps.values(): p.wait(timeout=1800)
+    rows = []; summ = {}
+    try:
+        R = json.load(open(f"{od}/reg.json"))["det"]
+        for det, name in [("float_parts", "part_float"), ("w7_thin", "thin"), ("bld_float", "bld_float"), ("tilt_slab", "tilted_slab"),
+                          ("block_ahead", "building_blocks_view"), ("road_intrusion", "road_intrusion"), ("w2_float_slab", "float_slab"), ("w6_patch", "patch")]:
+            v = R.get(det) or {}; it = v.get("items") or []; summ[name] = v.get("n") if v.get("n") is not None else ("ERR" if v.get("error") else 0)
+            for i, x in enumerate(it):
+                rows.append(f"{name}#{i}\t{','.join(map(str, x.get('ids') or [x.get('id', '')]))}\tat={x.get('at')}\t" + " ".join(f"{k}={x[k]}" for k in ("lift", "vol", "area_m2", "tilt", "kind", "size") if k in x))
+    except Exception as e:
+        rows.append(f"registry FAILED: {e} (see {od}/reg.log)")
+    for k in ("sign", "crown"):
+        try:
+            J = json.load(open(f"{od}/{k}.json")); lst = J.get("items") or J.get("float") or J.get("cone") or []
+            n = J.get("n", len(lst) if isinstance(lst, list) else None); summ["floating_sign" if k == "sign" else "cone_tree"] = n
+            for i, x in enumerate(lst if isinstance(lst, list) else []):
+                rows.append(f"{'floating_sign' if k == 'sign' else 'cone_tree'}#{i}\t{x.get('id', x.get('ids', ''))}\t{json.dumps(x)[:160]}")
+        except Exception as e:
+            summ["floating_sign" if k == "sign" else "cone_tree"] = "ERR"; rows.append(f"{k} FAILED ({e}); see {od}/{k}.log")
+    print("SUMMARY " + " ".join(f"{k}={v}" for k, v in summ.items()))
+    print("\n".join(rows[:200]))
+    json.dump(dict(summary=summ, rows=rows), open(f"{OUT}/check.json", "w"), indent=1)
+
+def cmd_gate():
+    S = scene_path(); h = hist0(); B = os.path.abspath(arg("--base", h[0] if h else S)); K = key()
+    od = f"{OUT}/gate_{time.strftime('%H%M%S')}"; os.makedirs(od, exist_ok=True)
+    rc = sh(f"cd {H}/ds && source {ENVF} && {GATEW} && D44V2_INNER={PP}/code/gate_physai.py timeout 900 {GPY} {D}/g4/full/qa_next3/gate_d44v2.py {K} {S} {B} {od} --ground", f"{od}.log", 960)
+    try:
+        v = json.load(open(f"{od}/verdict_gt.json")); print("GATE", "PASS" if v.get("passed") is True else "FAIL", "; ".join(map(str, v.get("reasons", [])))[:1500])
+    except Exception as e:
+        print("GATE no verdict", e, "see", f"{od}.log")
+
+def cmd_lane(name):
+    S = scene_path(); hist0(); K = key(); od = f"{OUT}/{name}_{time.strftime('%H%M%S')}"; os.makedirs(od, exist_ok=True)
+    t0 = time.time(); rc = sh(f"cd {H}/ds && source {ENVF} && {GATEW} && timeout 3600 bash {LANES[name]} {K} {S} {od}", f"{od}/lane.out", 3700)
+    v = open(f"{od}/variants.txt").read().split() if os.path.exists(f"{od}/variants.txt") else ([] if not os.path.exists(f"{od}/scene.json") else ["."])
+    cands = [os.path.realpath(f"{od}/{x}/scene.json") for x in v if os.path.exists(f"{od}/{x}/scene.json")]
+    print(f"{name} lane rc={rc} {round(time.time() - t0)}s; candidates (first = lane's own pick):")
+    for c in cands: print("  ", c); diff(S, c, indent="     ")
+    if not cands: print("   none (lane made no change or failed: see", f"{od}/lane.out)")
+    if os.path.exists(f"{od}/LOUD"): print("   LOUD:", open(f"{od}/LOUD").read()[:300])
+
+def objs(p):
+    s = json.load(open(p)); return s.get("objects") or s.get("entities") or []
+
+def cls(o): return o.get("cls") or o.get("class") or o.get("category") or "?"
+
+def diff(A, B, indent=""):
+    from collections import Counter
+    a, b = objs(A), objs(B); ia = {o.get("id"): o for o in a}; ib = {o.get("id"): o for o in b}
+    ca, cb = Counter(map(cls, a)), Counter(map(cls, b))
+    ch = {k: (ca.get(k, 0), cb.get(k, 0)) for k in set(ca) | set(cb) if ca.get(k, 0) != cb.get(k, 0)}
+    print(f"{indent}counts changed: " + ", ".join(f"{k} {x}->{y}" for k, (x, y) in sorted(ch.items())) if ch else f"{indent}class counts unchanged")
+    add = [i for i in ib if i not in ia]; rem = [i for i in ia if i not in ib]
+    mod = [i for i in ib if i in ia and json.dumps(ia[i], sort_keys=True) != json.dumps(ib[i], sort_keys=True)]
+    print(f"{indent}added {len(add)} removed {len(rem)} modified {len(mod)}; e.g. added {add[:6]} removed {rem[:6]}")
+
+def check_summary(S, tag):
+
+    env = dict(os.environ); sv = sys.argv; sys.argv = ["g", "check", "--scene", S]
+    global OUT
+    o0 = OUT; OUT = f"{o0}/pair_{tag}"; os.makedirs(OUT, exist_ok=True)
+    import io, contextlib
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf): cmd_check()
+        return json.load(open(f"{OUT}/check.json"))["summary"]
+    finally:
+        OUT = o0; sys.argv = sv
+
+def cmd_adopt():
+
+    c = os.path.abspath(sys.argv[2]); force = "--force-worse" in sys.argv
+    cur = os.path.abspath("scene.json"); t = time.strftime("%H%M%S")
+    a = check_summary(cur, f"{t}_cur"); b = check_summary(c, f"{t}_cand")
+    worse = [f"{k}: {a.get(k)} -> {b.get(k)}" for k in sorted(set(a) | set(b))
+             if isinstance(a.get(k), (int, float)) and isinstance(b.get(k), (int, float)) and b[k] > a[k]]
+    print("paired check current vs candidate: " + ", ".join(f"{k} {a.get(k)}->{b.get(k)}" for k in sorted(set(a) | set(b))))
+    if worse and not force:
+        print("ADOPT REFUSED (paired acceptance): the candidate is worse on " + "; ".join(worse) + ". scene.json unchanged. "
+              "Fix the candidate (or the cause) and try again; only a candidate that is not worse on any detector is adopted.")
+        return
+    h = hist0(); n = len(h)
+    shutil.copy2("scene.json", f"{OUT}/hist/scene_{n:03d}.json"); shutil.copy2(c, "scene.json.tmp"); os.replace("scene.json.tmp", "scene.json")
+    pc = os.path.join(os.path.dirname(c), "poses.json")
+    if os.path.exists(pc): shutil.copy2(pc, "poses.json")
+    print(f"adopted {c} (previous -> g_out/hist/scene_{n:03d}.json)" + (" [FORCED although worse: " + "; ".join(worse) + "]" if worse else ""))
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"): print(__doc__); sys.exit(0)
+    c = sys.argv[1]
+    if c == "view": cmd_view()
+    elif c == "orbit": cmd_orbit()
+    elif c == "check": cmd_check()
+    elif c == "gate": cmd_gate()
+    elif c in LANES: cmd_lane(c)
+    elif c == "adopt": cmd_adopt()
+    elif c == "diff": diff(os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]))
+    else: print(__doc__); sys.exit(1)

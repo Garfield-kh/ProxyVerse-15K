@@ -1,0 +1,9 @@
+id: D37
+title: 'D37: f16_classes:NOT_VEG'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - f16_classes:NOT_VEG
+status: open

@@ -1,0 +1,9 @@
+id: D66
+title: 'D66: w7_thin:SLABWALL_BLD'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w7_thin:SLABWALL_BLD
+status: open

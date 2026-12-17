@@ -1,0 +1,9 @@
+id: D42
+title: 'D42: w1_ground:SLIVER_FAN+INVALID+FAN_FALLBACK'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w1_ground:SLIVER_FAN+INVALID+FAN_FALLBACK
+status: open

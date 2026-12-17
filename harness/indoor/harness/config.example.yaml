@@ -1,0 +1,21 @@
+# config.example.yaml -> copy to config.yaml, edit, then: python3 bin/configure.py config.yaml > env.sh ; . ./env.sh
+# Same keys as env.sh.example (one flat level, KEY: value). No machine names, IPs, ports or tokens are written in the code.
+roots:
+  V2B_HV: /path/to/work/hv             # work root: inputs (e42w/n6f, help9/pp10, ...) and all outputs
+  V2B_PROJ: /path/to/work/proj         # project root (data/indoor_v30/...)
+  V2B_PROJ_LOCAL: /path/to/work/proj   # node-local project copy (Nymeria XSens GT for hand6)
+  V2B_PUB: /path/to/work/pub
+  V2B_LOCAL: /path/to/work/local
+  V2B_CONDA: /path/to/miniconda3       # envs: main, magick (ffmpeg), geomchk, v2b_phmr
+prior:                                 # optional; Nymeria current results use it (built by gold/nymeria, closed models took part)
+  HOME_PRIOR_DIR: /path/to/gold/nymeria/out
+  V2B_START_DIR: /path/to/gold/nymeria/goldhelp
+  HOME_PRIOR_REPAIRED: ""
+models:                                # open models only
+  V2B_DS_BASE: http://DS_RELAY_HOST:PORT      # DeepSeek flash relay (OpenAI-style; URL = BASE/<token>/v1/chat/completions)
+  V2B_DS_TOKEN_FILE: ~/.v2b_ds_token
+  V2B_QWEN_BASE: http://QWEN_HOST:PORT        # vLLM qwen3.8 (vision), check: curl BASE/v1/models
+  V2B_QWEN_BASES: ""                          # optional comma list of BASE/v1 for round robin
+push:
+  V2B_PUSH_DEST: ""                           # empty = no push of films
+  V2B_RSYNC: rsync

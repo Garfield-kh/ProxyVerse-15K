@@ -1,0 +1,35 @@
+#!/bin/bash
+# xzw2/bin/xz: xz wrapper (revision of xzw/bin/xz; the original is untouched).
+#  Only compressions with -T are limited (the two `xz -6 -T4` calls of the DeepSeek upload step); everything else
+#  (decompress / test / list / no -T / --help ...) execs the real xz unchanged.
+#  Concurrency: two fixed lock slots per machine (${PV_LOCAL_DIR:-/tmp}/xzw2_lock/s{1,2}.lock); after flock -n succeeds the real xz is
+#  exec'd directly (the lock fd is inherited by xz and released when xz exits or is killed: no PID reuse, no stale locks).
+#  Without a slot it retries every 1-3 s for up to 300 s (bash SECONDS, monotonic); after that it runs with nice 19 and
+#  -T1 and logs to ${PV_LOCAL_DIR:-/tmp}/xzw2_lock/timeout.log (an upload never fails because of the lock; the fallback is a single thread,
+#  so the peak stays far below the original -T4). Threads fixed at 2, slots fixed at 2, no environment variables except PV_LOCAL_DIR (lock dir).
+REAL=/usr/bin/xz; L="${PV_LOCAL_DIR:-/tmp}/xzw2_lock"
+lim=0; end=0; for a in "$@"; do
+  [ $end = 1 ] && continue
+  case "$a" in --) end=1;; -d|-dc|-cd|--decompress|--uncompress|-t|--test|-l|--list|-h|--help|-H|--long-help|-V|--version) exec $REAL "$@";;
+    -T*|--threads|--threads=*) lim=1;; --*) ;; -*[dtl]*) exec $REAL "$@";; esac
+done
+[ $lim = 1 ] || exec $REAL "$@"
+args=(); skip=0; end=0; for a in "$@"; do
+  if [ $skip = 1 ]; then skip=0; continue; fi
+  if [ $end = 1 ]; then args+=("$a"); continue; fi
+  case "$a" in --) end=1; args+=("$a");; -T|--threads) args+=("-T2"); skip=1;; -T*|--threads=*) args+=("-T2");; *) args+=("$a");; esac
+done
+mkdir -p -m 700 "$L" 2>&-
+[ -d "$L" ] && [ ! -L "$L" ] && [ -O "$L" ] || exec nice -n 19 $REAL "${args[@]}"
+SECONDS=0
+while [ $SECONDS -lt 300 ]; do
+  for i in 1 2; do
+    exec 9>>"$L/s$i.lock" || continue
+    flock -n 9 && exec $REAL "${args[@]}"
+    exec 9>&-
+  done
+  sleep $((1 + RANDOM % 3))
+done
+echo "$(date '+%m-%d %H:%M:%S') pid $$ lock wait 300s timed out, running with -T1 nice 19" >> "$L/timeout.log"
+a2=(); for a in "${args[@]}"; do [ "$a" = -T2 ] && a=-T1; a2+=("$a"); done
+exec nice -n 19 $REAL "${a2[@]}"

@@ -1,0 +1,9 @@
+id: D23
+title: 'D23: old_vehicle'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - old_vehicle
+status: open

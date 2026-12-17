@@ -1,0 +1,9 @@
+id: D55
+title: 'D55: sv_side:SIDE_VEH_MISSING+SIDE_CONE_MISSING'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - sv_side:SIDE_VEH_MISSING+SIDE_CONE_MISSING
+status: open

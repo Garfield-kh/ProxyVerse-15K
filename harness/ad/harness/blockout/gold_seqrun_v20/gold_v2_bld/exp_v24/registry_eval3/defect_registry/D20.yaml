@@ -1,0 +1,9 @@
+id: D20
+title: 'D20: tree_carve_ref'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - tree_carve_ref
+status: open

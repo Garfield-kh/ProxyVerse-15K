@@ -1,0 +1,9 @@
+id: D46
+title: 'D46: w2_float_slab:STEEP_GROUND'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w2_float_slab:STEEP_GROUND
+status: open

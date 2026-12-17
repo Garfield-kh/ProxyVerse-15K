@@ -1,0 +1,9 @@
+id: D08
+title: 'D08: slab_float'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - slab_float
+status: open

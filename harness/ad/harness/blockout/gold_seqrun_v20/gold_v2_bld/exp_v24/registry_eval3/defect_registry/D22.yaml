@@ -1,0 +1,9 @@
+id: D22
+title: 'D22: thin_bld'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - thin_bld
+status: open

@@ -1,0 +1,109 @@
+{
+ "_doc": "B1 (cand_ad2) layer plan, gold order ground -> buildings -> trees -> signs -> wrap; one dsh session per layer. g = g commands this layer may run; dets = the layer's own detectors (finish gate, paired vs scene.json, never stricter than gold); cand = the layer's deliverable (a full scene file); wall = seconds. Call caps: dsh_common hook defaults (not set here). Walls ground/buildings lanes take 20-40 min of CPU under the load cap (GATE_PAR 3), so 40 min each.",
+ "order": [
+  "ground",
+  "buildings",
+  "trees",
+  "signs",
+  "wrap"
+ ],
+ "layers": {
+  "ground": {
+   "g": [
+    "view",
+    "orbit",
+    "check",
+    "diff",
+    "errc",
+    "ground",
+    "help"
+   ],
+   "dets": [
+    "road_intrusion"
+   ],
+   "errc": true,
+   "cand": "cand_ground.json",
+   "wall": 2400
+  },
+  "buildings": {
+   "g": [
+    "view",
+    "orbit",
+    "check",
+    "diff",
+    "errc",
+    "buildings",
+    "help"
+   ],
+   "dets": [
+    "building_blocks_view",
+    "bld_float",
+    "part_float",
+    "thin",
+    "float_slab",
+    "tilted_slab",
+    "road_intrusion"
+   ],
+   "errc": true,
+   "cand": "cand_buildings.json",
+   "wall": 2400
+  },
+  "trees": {
+   "g": [
+    "view",
+    "orbit",
+    "check",
+    "diff",
+    "errc",
+    "trees",
+    "help"
+   ],
+   "dets": [
+    "part_float",
+    "cone_tree"
+   ],
+   "errc": true,
+   "cand": "cand_trees.json",
+   "wall": 900
+  },
+  "signs": {
+   "g": [
+    "view",
+    "orbit",
+    "check",
+    "diff",
+    "errc",
+    "signs",
+    "help"
+   ],
+   "dets": [
+    "floating_sign",
+    "part_float"
+   ],
+   "errc": true,
+   "cand": "cand_signs.json",
+   "wall": 600
+  },
+  "wrap": {
+   "g": [
+    "view",
+    "orbit",
+    "check",
+    "diff",
+    "errc",
+    "gate",
+    "ground",
+    "buildings",
+    "trees",
+    "signs",
+    "help"
+   ],
+   "dets": "ALL",
+   "gold_max": true,
+   "errc": true,
+   "cand": "cand_wrap.json",
+   "wall": 900
+  }
+ },
+ "errc_tol": 0.005
+}

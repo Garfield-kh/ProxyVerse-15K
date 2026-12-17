@@ -1,0 +1,9 @@
+id: D62
+title: 'D62: w6_patch:BELOW_GROUND'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w6_patch:BELOW_GROUND
+status: open

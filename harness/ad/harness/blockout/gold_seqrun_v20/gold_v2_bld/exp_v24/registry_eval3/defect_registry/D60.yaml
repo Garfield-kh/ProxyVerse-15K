@@ -1,0 +1,9 @@
+id: D60
+title: 'D60: w6_patch:BLD_ONE_HEIGHT'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w6_patch:BLD_ONE_HEIGHT
+status: open

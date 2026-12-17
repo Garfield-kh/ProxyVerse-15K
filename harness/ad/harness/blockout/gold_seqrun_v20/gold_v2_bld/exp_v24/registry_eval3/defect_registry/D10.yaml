@@ -1,0 +1,9 @@
+id: D10
+title: 'D10: win_protrude'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - win_protrude
+status: open

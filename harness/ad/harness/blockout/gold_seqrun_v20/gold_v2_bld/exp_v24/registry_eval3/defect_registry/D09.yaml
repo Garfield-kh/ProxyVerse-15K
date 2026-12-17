@@ -1,0 +1,11 @@
+id: D09
+title: 'D09: thin_bld + tilt_slab + plate_stack'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - thin_bld
+  - tilt_slab
+  - plate_stack
+status: open

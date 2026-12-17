@@ -1,0 +1,9 @@
+id: D57
+title: 'D57: sv_vehgeom:VEH_VEH_GEOM'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - sv_vehgeom:VEH_VEH_GEOM
+status: open

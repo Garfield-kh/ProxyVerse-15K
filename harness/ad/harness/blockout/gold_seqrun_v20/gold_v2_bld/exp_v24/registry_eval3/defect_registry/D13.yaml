@@ -1,0 +1,11 @@
+id: D13
+title: 'D13: ground_holes + traj_support + gfrag'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - ground_holes
+  - traj_support
+  - gfrag
+status: open

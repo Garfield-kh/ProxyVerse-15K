@@ -1,0 +1,9 @@
+id: D50
+title: 'D50: w3_vlt:VEH_INTERPEN'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w3_vlt:VEH_INTERPEN
+status: open

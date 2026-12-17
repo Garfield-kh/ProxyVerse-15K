@@ -1,0 +1,9 @@
+id: D44
+title: 'D44: w1_ground:GROUND_HOLE+GROUND_BAY'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w1_ground:GROUND_HOLE+GROUND_BAY
+status: open

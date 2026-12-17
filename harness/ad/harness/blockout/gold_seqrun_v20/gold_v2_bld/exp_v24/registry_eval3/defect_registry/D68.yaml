@@ -1,0 +1,9 @@
+id: D68
+title: 'D68: sv_vehtmpl:VEH_GENERIC'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - sv_vehtmpl:VEH_GENERIC
+status: open

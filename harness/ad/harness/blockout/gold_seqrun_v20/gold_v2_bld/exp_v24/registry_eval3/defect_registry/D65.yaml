@@ -1,0 +1,9 @@
+id: D65
+title: 'D65: w7_thin:THIN_SHEET_BLD'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w7_thin:THIN_SHEET_BLD
+status: open

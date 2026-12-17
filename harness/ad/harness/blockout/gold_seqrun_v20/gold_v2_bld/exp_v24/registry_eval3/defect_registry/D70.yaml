@@ -1,0 +1,9 @@
+id: D70
+title: 'D70: sv_sidebld:SIDE_BLD_MISSING_SEG'
+user_ref: []
+severity: report
+detector:
+  type: geom
+  names:
+  - sv_sidebld:SIDE_BLD_MISSING_SEG
+status: open

@@ -1,0 +1,9 @@
+id: D34
+title: 'D34: f16_classes:NO_GROUND+TRACK_NO_GROUND'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - f16_classes:NO_GROUND+TRACK_NO_GROUND
+status: open

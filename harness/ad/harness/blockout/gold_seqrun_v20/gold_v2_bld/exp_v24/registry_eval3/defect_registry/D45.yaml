@@ -1,0 +1,9 @@
+id: D45
+title: 'D45: w1_ground:Z_OFF_LIDAR'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w1_ground:Z_OFF_LIDAR
+status: open

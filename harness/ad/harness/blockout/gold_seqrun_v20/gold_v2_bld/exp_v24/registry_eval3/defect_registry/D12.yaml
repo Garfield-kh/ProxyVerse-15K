@@ -1,0 +1,9 @@
+id: D12
+title: 'D12: veg_blob'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - veg_blob
+status: open

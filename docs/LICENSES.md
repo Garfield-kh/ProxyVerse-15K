@@ -2,6 +2,7 @@
 
 Back to the [main README](../README.md).
 
+- **Driving reference maps** in harness/ad/delta/data_ref/city3d are covered by [separate source licenses and attributions](../harness/ad/delta/data_ref/city3d/DATA_LICENSE.md).
 - **Code** in this repository: [MIT License](../LICENSE).
 - **Data** created by us (proxy scenes, cameras, renderings, gold, tables and lists, hosted on Hugging Face):
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Content derived from the source datasets below remains subject

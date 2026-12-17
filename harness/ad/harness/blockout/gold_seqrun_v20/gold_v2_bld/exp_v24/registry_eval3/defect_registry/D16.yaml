@@ -1,0 +1,9 @@
+id: D16
+title: 'D16: arm_miss_ref'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - arm_miss_ref
+status: open

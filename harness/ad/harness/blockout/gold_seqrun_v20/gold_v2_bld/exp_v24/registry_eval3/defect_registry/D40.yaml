@@ -1,0 +1,9 @@
+id: D40
+title: 'D40: f16_classes:CYCLIST_GLYPH+CYCLIST_THIN'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - f16_classes:CYCLIST_GLYPH+CYCLIST_THIN
+status: open

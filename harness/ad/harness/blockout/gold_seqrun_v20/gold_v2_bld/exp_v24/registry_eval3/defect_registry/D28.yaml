@@ -1,0 +1,9 @@
+id: D28
+title: 'D28: meta:eval_selftest'
+user_ref: []
+severity: meta
+detector:
+  type: meta
+  names:
+  - meta:eval_selftest
+status: open

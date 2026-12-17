@@ -1,0 +1,8 @@
+{
+ "note": "GROUNDVEH: worst gold value over the 31 gold keys (bld_loud IN=2g base, CAND=gold v3.1b); non-gold keys block only when strictly above",
+ "max_lost": 13,
+ "max_lost_key": "waymo_4292360793125812833_3080_000_3100_000",
+ "max_covdrop": 0.557,
+ "max_covdrop_key": "nuscenes_scene-0175",
+ "n_gold": 31
+}

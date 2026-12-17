@@ -1,0 +1,9 @@
+id: D31
+title: 'D31: light_assembly'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - light_assembly
+status: open

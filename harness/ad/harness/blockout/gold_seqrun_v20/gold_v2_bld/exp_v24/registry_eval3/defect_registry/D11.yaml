@@ -1,0 +1,8 @@
+id: D11
+title: 'D11: manual check'
+user_ref: []
+severity: manual
+detector:
+  type: manual
+  names: []
+status: open

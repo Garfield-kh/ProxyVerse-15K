@@ -1,0 +1,9 @@
+id: D52
+title: 'D52: w3_vlt:MOUNT_FLOAT'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w3_vlt:MOUNT_FLOAT
+status: open

@@ -1,0 +1,9 @@
+id: D64
+title: 'D64: w6_patch:ARM_MISSING'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w6_patch:ARM_MISSING
+status: open

@@ -1,0 +1,9 @@
+id: D43
+title: 'D43: w1_ground:EDGE_STAIR+ISO_CELL'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w1_ground:EDGE_STAIR+ISO_CELL
+status: open

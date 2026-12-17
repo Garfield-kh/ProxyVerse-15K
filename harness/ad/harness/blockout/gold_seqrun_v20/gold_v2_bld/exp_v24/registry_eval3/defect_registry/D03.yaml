@@ -1,0 +1,10 @@
+id: D03
+title: 'D03: ground_gap + ground_holes'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - ground_gap
+  - ground_holes
+status: open

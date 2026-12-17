@@ -1,0 +1,9 @@
+id: D04
+title: 'D04: old_vehicle'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - old_vehicle
+status: open

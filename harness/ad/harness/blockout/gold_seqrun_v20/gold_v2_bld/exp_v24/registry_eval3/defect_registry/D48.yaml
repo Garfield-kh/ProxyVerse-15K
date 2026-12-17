@@ -1,0 +1,9 @@
+id: D48
+title: 'D48: w2_float_slab:FLAT_CYL'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w2_float_slab:FLAT_CYL
+status: open

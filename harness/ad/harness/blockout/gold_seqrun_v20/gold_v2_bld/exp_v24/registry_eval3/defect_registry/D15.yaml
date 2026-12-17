@@ -1,0 +1,9 @@
+id: D15
+title: 'D15: lamp_float'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - lamp_float
+status: open

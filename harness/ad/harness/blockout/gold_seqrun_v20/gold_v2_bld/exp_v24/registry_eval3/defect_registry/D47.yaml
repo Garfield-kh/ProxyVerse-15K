@@ -1,0 +1,9 @@
+id: D47
+title: 'D47: w2_float_slab:THIN_PANEL'
+user_ref: []
+severity: report
+detector:
+  type: geom
+  names:
+  - w2_float_slab:THIN_PANEL
+status: open

@@ -1,0 +1,9 @@
+id: D63
+title: 'D63: w6_patch:ROOF_UNSUPPORTED'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w6_patch:ROOF_UNSUPPORTED
+status: open

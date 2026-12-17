@@ -1,0 +1,5 @@
+{"source": "max over 32 nuScenes/Waymo gold keys, g4/g23/autochk_GOLDv31b_REF.tsv (same detectors, same code); never stricter than gold",
+ "map": {"part_float": "FLOAT_PARTS", "bld_float": "BLD_FLOAT", "tilted_slab": "D09_TILT_SLAB", "building_blocks_view": "BLOCK_AHEAD",
+         "float_slab": "W2_FLOAT_SLAB", "thin": "THIN_SHEET_BLD", "road_intrusion": "RI_BLD_ROAD", "floating_sign": "SIGN_FLOAT"},
+ "max": {"part_float": 21, "bld_float": 8, "tilted_slab": 0, "building_blocks_view": 17, "float_slab": 106, "thin": 27, "road_intrusion": 7, "floating_sign": 0},
+ "report_only": ["cone_tree", "patch"]}

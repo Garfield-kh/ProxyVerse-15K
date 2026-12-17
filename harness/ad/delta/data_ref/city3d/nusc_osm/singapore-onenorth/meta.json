@@ -1,0 +1,30 @@
+{
+ "map": "singapore-onenorth",
+ "nusc_origin_latlon": [
+  1.2882100868743724,
+  103.78475189208984
+ ],
+ "map_dims_m": [
+  1585.6,
+  2025.0
+ ],
+ "margin_m": 300.0,
+ "bbox_lonlat": [
+  103.782056277266,
+  1.2855151533493994,
+  103.801694729796,
+  1.3090958216929136
+ ],
+ "release": "2026-10-21.0",
+ "source": "Overture Maps Foundation 2026-10-21 (buildings footprints mostly OSM; heights from OSM incl. LiDAR imports / building:levels; roads OSM/TomTom)",
+ "origin_ref": "nuscenes-devkit python-sdk/nuscenes/scripts/export_poses.py REFERENCE_COORDINATES; map dims from map_expansion/map_api.py",
+ "counts": {
+  "buildings": 1668,
+  "buildings_height_cov": 0.235,
+  "building_parts": 213,
+  "roads": 3015,
+  "barriers": 149
+ },
+ "files": "{buildings,building_parts,roads,barriers}.geojson (lon/lat) and *_mapframe.geojson (nuScenes map metres)",
+ "mapframe_note": "inverse of nuscenes-devkit export_poses.get_coordinate (sphere R=6378137, bearing clockwise from north): x = d*sin(bearing), y = d*cos(bearing). devkit itself is known to be approximate (P-MapNet / devkit issues report metre-level offsets) -> registration still needed; margin 300 m around map canvas."
+}

@@ -1,0 +1,83 @@
+#!/bin/bash
+K=$1; IN=$(realpath "$2"); O=$3
+H=$V2B_PROJ/blockout/lowcost_v21/ds_loop_v22/harness_gold_v3; D=$(dirname $H)
+M=$H/ds/gr5/mods
+GPY=${PV_PY_GEOMCHK:-python}; OPY=${PV_PY_MAIN:-python}
+export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTHONDONTWRITEBYTECODE=1
+mkdir -p $O/logs; : > $O/variants.txt; ST=$O/logs/steps.tsv; : > $ST
+step() { local n=$1; shift; local t0=$(date +%s.%N); "$@" > $O/logs/$n.log 2>&1; local rc=$?; echo -e "$n\t$rc\t$(awk "BEGIN{print $(date +%s.%N) - $t0}")\t$$" >> $ST; return $rc; }
+fin() { $GPY - "$K" "$IN" "$O" <<'EOF'
+import json, sys, os
+k, inp, o = sys.argv[1:4]
+st = [l.rstrip('\n').split('\t') for l in open(f'{o}/logs/steps.tsv') if l.strip()]
+var = [l.strip() for l in open(f'{o}/variants.txt') if l.strip()]
+ld = lambda p: json.loads(open(p).read().strip().splitlines()[-1]) if os.path.exists(p) and os.path.getsize(p) else None
+V = {}
+for v in ('gr5k_mk2', 'gr5_mk2', 'gr5a_mk2', 'gr5k', 'gr5', 'gr5a', 'base'):
+    q = ld(f'{o}/chk/{v}.quick.json'); b = ld(f'{o}/chk/{v}.bm.json'); ad = ld(f'{o}/chk/{v}.ad.json')
+    if q or b:
+        V[v] = dict(quick={x: q.get(x) for x in ('D42_74', 'D42_74_n', 'D45', 'D46', 'poke', 'poke_area', 'D77', 'D77_status', 'abs_total')} if q else None,
+                    bm={x: b.get(x) for x in ('n_paint', 'n_buried', 'buried_under_road', 'buried_under_nonroad', 'n_high', 'buried20', 'float20', 'worst_below')} if b else None, ad=ad)
+json.dump(dict(lane='GR5', key=k, in_scene=inp, variants=var, steps=[dict(step=a, rc=int(b), secs=round(float(c), 1)) for a, b, c, *_ in st],
+               selfcheck=V, note='chain = gold run_full.sh + run_mark2.sh order; DS ports ds/gr5/mods; acceptance by driver (accept.py --ground)'),
+          open(f'{o}/lane.json', 'w'), indent=1)
+EOF
+}
+case $K in waymo_*) ;; *) echo "not waymo" > $O/logs/skip.txt; fin; exit 0;; esac
+[ -f $D/g4/g12/mods/ground_inputs/gr2/$K.json ] || { echo "no DS GR2 polygon" > $O/logs/skip.txt; fin; exit 0; }
+W=$O/work
+TS=$(date +%m%d%H%M%S)
+for d in work/pl work/gfix work/carry work/rl work/cl work_k work_a gr5 gr5_mk2 gr5k gr5k_mk2 gr5a gr5a_mk2 chk accept; do [ -e $O/$d ] && { mkdir -p $O/_trash/$TS/$(dirname $d); mv $O/$d $O/_trash/$TS/$d; }; done
+mkdir -p $W $O/chk
+chain() {  # chain WORKDIR OUTVARIANT  (env GR5_KEEPOLD optional)
+  local W=$1 V=$2 ok=1 p=${2#gr5}
+  [ -f $W/raw/scene.json ] || step rebuild$p $GPY $M/m_gr5_rebuild_ds.py --in $IN --key $K --out $W/raw || ok=0
+  [ $ok = 1 ] && { step plinth$p  $GPY $M/m_gr5_plinth_ds.py  --in $W/raw/scene.json   --base $IN --out $W/pl    || ok=0; }
+  [ $ok = 1 ] && { step gfix$p    $GPY $M/m_gr5_gfix_ds.py    --in $W/pl/scene.json    --key $K   --out $W/gfix  || ok=0; }
+  [ $ok = 1 ] && { step carry$p   $GPY $M/m_gr5_carry_ds.py   --in $W/gfix/scene.json  --ref $IN  --out $W/carry || ok=0; }
+  [ $ok = 1 ] && { step reland$p  $GPY $M/m_ground_reland_ds.py --in $W/carry/scene.json --out $W/rl --key $K --ref $IN || ok=0; }
+  CL_IN=$W/rl/scene.json
+  if [ "$GR5_TRI" = 1 ]; then   # gr5a: reland guard (entity lowered beneath the ground surface under its foot -> pre-reland pose)
+    [ $ok = 1 ] && { step landguard$p $GPY $M/m_gr5_landguard_ds.py --in $W/rl/scene.json --pre $W/carry/scene.json --key $K --out $W/lg || ok=0; }
+    CL_IN=$W/lg/scene.json
+  fi
+  [ $ok = 1 ] && { step cluster$p $GPY $M/m_gr5_cluster_ds.py --in $CL_IN    --base $IN --out $W/cl    || ok=0; }
+  if [ "$GR5_TRI" = 1 ]; then   # gr5a: + gold v2 m_ground_tri on the final ground (re-triangulates invalid / fan slabs, boundary z kept)
+    [ $ok = 1 ] && { step evalland$p $OPY $M/m_gr5_evalland_ds.py --in $W/cl/scene.json  --base $IN --key $K --out $W/el || ok=0; }
+    [ $ok = 1 ] && { step tri$p $GPY $M/m_ground_tri_ds.py --in $W/el/scene.json --out $W/tri --key $K || ok=0; }
+    [ $ok = 1 ] && { step pokeclip$p $GPY $M/m_gr5_pokeclip_ds.py --in $W/tri/scene.json --out $O/$V || ok=0; }
+  else
+    [ $ok = 1 ] && { step evalland$p $OPY $M/m_gr5_evalland_ds.py --in $W/cl/scene.json  --base $IN --key $K --out $O/$V || ok=0; }
+  fi
+  [ $ok = 1 ] && [ -f $O/$V/scene.json ] && { step mark$p $GPY $M/m_gr5_mark_ds.py --in $O/$V/scene.json --out $O/${V}_mk2 || { [ -e $O/${V}_mk2 ] && mkdir -p $O/_trash/$TS && mv $O/${V}_mk2 $O/_trash/$TS/${V}_mk2_failed; }; }
+}
+chk() {  # chk VARIANT
+  (cd $H/gate/C7 && $GPY $M/quick_chk_ds.py $K $O/$1/scene.json $IN > $O/chk/$1.quick.json 2> $O/logs/$1.quick.err) &
+  $GPY $M/bm_chk_ds.py $K $O/$1/scene.json > $O/chk/$1.bm.json 2> $O/logs/$1.bm.err &
+}
+chain $W gr5
+if [ -f $O/gr5/scene.json ]; then
+  step d46keep $GPY $M/d46_keep_ds.py $O/gr5/scene.json $K $O/logs/d46_keep.json
+  nk=$(tail -1 $O/logs/d46keep.log 2>/dev/null)
+  if [ "${nk:-0}" -gt 0 ] 2>/dev/null; then
+    mkdir -p $O/work_k; GR5_KEEPOLD=$O/logs/d46_keep.json chain $O/work_k gr5k
+  fi
+fi
+BEST=gr5_mk2; RW=$W/raw; KO=""
+[ -f $O/gr5k_mk2/scene.json ] && { BEST=gr5k_mk2; RW=$O/work_k/raw; KO=$O/logs/d46_keep.json; }
+if [ -f $O/$BEST/scene.json ]; then
+  (cd $H/gate/C7 && $GPY $M/quick_chk_ds.py $K $O/$BEST/scene.json $IN > $O/logs/best_pre.quick.json 2> $O/logs/best_pre.quick.err)
+  ab=$($GPY -c "import json;print(json.load(open('$O/logs/best_pre.quick.json'))['abs_total'])" 2>/dev/null)
+  if true; then   # v4: gr5a always built (fallback for gate failures of gold-faithful variants too, e.g. reland D62), abs gate decides
+    mkdir -p $O/work_a/raw; cp -a $RW/scene.json $O/work_a/raw/scene.json
+    GR5_KEEPOLD=$KO GR5_GFIX_ALL=1 GR5_TRI=1 chain $O/work_a gr5a
+  fi
+fi
+for v in gr5k_mk2 gr5_mk2 gr5a_mk2 gr5k gr5 gr5a; do [ -f $O/$v/scene.json ] && echo $v >> $O/variants.txt; done
+(cd $H/gate/C7 && $GPY $M/quick_chk_ds.py $K $IN $IN > $O/chk/base.quick.json 2> $O/logs/base.quick.err) &
+$GPY $M/bm_chk_ds.py $K $IN > $O/chk/base.bm.json 2> $O/logs/base.bm.err &
+for v in $(cat $O/variants.txt); do chk $v; done
+wait
+bash $H/ds/lanes/GR5_ad_filter.sh $K $IN $O > $O/logs/ad_filter.log 2>&1
+fin
+exit 0

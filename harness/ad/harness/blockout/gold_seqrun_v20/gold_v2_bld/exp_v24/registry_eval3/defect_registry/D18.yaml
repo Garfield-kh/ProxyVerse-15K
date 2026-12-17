@@ -1,0 +1,11 @@
+id: D18
+title: 'D18: road_break_ref + traj_support + sky_below_horizon'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - road_break_ref
+  - traj_support
+  - sky_below_horizon
+status: open

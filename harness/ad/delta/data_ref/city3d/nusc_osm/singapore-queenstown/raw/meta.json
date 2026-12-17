@@ -1,0 +1,21 @@
+{
+ "map": "singapore-queenstown",
+ "nusc_origin_latlon": [
+  1.2782562240223188,
+  103.76741409301758
+ ],
+ "map_dims_m": [
+  3228.6,
+  3687.1
+ ],
+ "margin_m": 300.0,
+ "bbox_lonlat": [
+  103.76471848868388,
+  1.2755612904973457,
+  103.79911979119056,
+  1.3140727888803856
+ ],
+ "release": "2026-10-21.0",
+ "source": "Overture Maps Foundation 2026-10-21 (buildings footprints mostly OSM; heights from OSM incl. LiDAR imports / building:levels; roads OSM/TomTom)",
+ "origin_ref": "nuscenes-devkit python-sdk/nuscenes/scripts/export_poses.py REFERENCE_COORDINATES; map dims from map_expansion/map_api.py"
+}

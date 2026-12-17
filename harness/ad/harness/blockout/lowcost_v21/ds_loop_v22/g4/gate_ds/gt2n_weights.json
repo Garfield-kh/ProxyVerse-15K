@@ -1,0 +1,10 @@
+{"version": "GT2n-w1 (GATENET)",
+ "weights": {"hard": 10, "traj": 10, "D02b": 5, "gates": 3, "D12n": 1, "D69b": 1, "reg_default": 1},
+ "rationale": {
+  "hard": "rv2 hard check = solid interpenetration / physically impossible geometry; also an absolute veto (rule b). weight 10 so one hard item can never be paid for by a handful of minor reg items",
+  "traj": "ego trajectory blocked (drivable path hit); absolute veto (rule b); weight 10, same severity class as hard",
+  "D02b": "road block = registry bld_on_road/block_on_road + check_all TRAJ_HIT ego sweep (GT1b rewrite of D02); absolute veto (rule b); weight 5 (blocking but local)",
+  "gates": "check_all gate item sum (geometry sanity: floating, TRAJ_HIT, etc.); a visible defect class above a single registry finding; weight 3",
+  "D12n/D69b": "vegetation untemplated/blob + LiDAR-confirmed crown over 360; ordinary registry-level defects; weight 1",
+  "reg_default": "every other registry case Dxx (not in the gold-tally drop list D15 D32 D44 D42 D74 D45 D46 D73 D77 D02 D12 D69, which are judged by gold-tally as in GT2b); weight 1 each, counts as reported by the frozen registry_eval3"},
+ "not_in_total": "gold-tally items (GT D15/D32/D44 caps, ground D42_74/D45/D46/EDGE_POKE/D77 rebuilt caps and old<=base) stay exactly as GT2b"}

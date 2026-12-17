@@ -1,0 +1,9 @@
+id: D06
+title: 'D06: wall_to_bld_ref'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - wall_to_bld_ref
+status: open

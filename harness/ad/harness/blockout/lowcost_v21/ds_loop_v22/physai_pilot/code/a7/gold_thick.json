@@ -1,0 +1,7 @@
+{
+ "t_min": 0.22,
+ "fence_zext_p90": 1.4,
+ "fence_t_p50": 0.41,
+ "bld_t_p10": 0.4,
+ "src": "gold scenes, stuff polygons: thinnest wall / building side and wall height percentiles"
+}

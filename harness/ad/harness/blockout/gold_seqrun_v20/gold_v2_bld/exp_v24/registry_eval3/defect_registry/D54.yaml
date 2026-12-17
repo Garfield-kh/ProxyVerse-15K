@@ -1,0 +1,9 @@
+id: D54
+title: 'D54: w3_vlt:TRAJ_BLD'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w3_vlt:TRAJ_BLD
+status: open

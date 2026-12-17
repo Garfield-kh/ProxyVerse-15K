@@ -1,0 +1,9 @@
+id: D19
+title: 'D19: plate_stack'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - plate_stack
+status: open

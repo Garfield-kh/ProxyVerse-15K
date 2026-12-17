@@ -1,0 +1,16 @@
+{
+ "count45_gold_max": 48,
+ "physai_gold": {
+  "physai_af79b815": 9,
+  "physai_8593b26d": 16,
+  "physai_2f076f17": 48,
+  "physai_23b770a7": 8,
+  "physai_18b40e75": 12,
+  "physai_7d43b7c5": 32,
+  "physai_168e182f": 34
+ },
+ "gold121_n": 118,
+ "gold121_max": 36,
+ "gold121_median": 12,
+ "note": "gate threshold = max count45 over physai gold segments (same dataset, same detector); gold121 (nus/waymo, HD-map roads) shown for reference"
+}

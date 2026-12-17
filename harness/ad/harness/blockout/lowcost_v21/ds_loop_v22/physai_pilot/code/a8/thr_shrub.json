@@ -1,0 +1,6 @@
+{
+ "hmax": 4.9,
+ "hmin": 0.88,
+ "zlo": 0.3,
+ "_src": "hmax = gold shrub height p95; hmin = gold hedge height p5; zlo = LiDAR ground band"
+}

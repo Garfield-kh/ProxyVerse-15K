@@ -1,0 +1,9 @@
+id: D69
+title: 'D69: sv_crown360:CROWN_OVER360'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - sv_crown360:CROWN_OVER360
+status: open

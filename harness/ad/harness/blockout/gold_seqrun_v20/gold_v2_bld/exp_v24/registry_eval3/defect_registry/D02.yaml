@@ -1,0 +1,9 @@
+id: D02
+title: 'D02: road_intrusion'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - road_intrusion
+status: open

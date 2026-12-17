@@ -1,0 +1,9 @@
+id: D26
+title: 'D26: meta:registry_fixtures'
+user_ref: []
+severity: meta
+detector:
+  type: meta
+  names:
+  - meta:registry_fixtures
+status: open

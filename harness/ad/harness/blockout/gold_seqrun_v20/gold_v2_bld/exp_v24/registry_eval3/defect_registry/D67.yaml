@@ -1,0 +1,9 @@
+id: D67
+title: 'D67: w7_thin:COMB_TEETH'
+user_ref: []
+severity: report
+detector:
+  type: geom
+  names:
+  - w7_thin:COMB_TEETH
+status: open

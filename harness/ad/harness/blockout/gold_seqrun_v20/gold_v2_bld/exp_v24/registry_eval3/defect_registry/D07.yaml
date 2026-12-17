@@ -1,0 +1,9 @@
+id: D07
+title: 'D07: comb_fins:n_comb+n_stair'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - comb_fins:n_comb+n_stair
+status: open

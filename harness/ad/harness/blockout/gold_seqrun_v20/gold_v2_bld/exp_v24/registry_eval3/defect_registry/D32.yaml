@@ -1,0 +1,9 @@
+id: D32
+title: 'D32: f16_classes:STATIC_FLOAT'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - f16_classes:STATIC_FLOAT
+status: open

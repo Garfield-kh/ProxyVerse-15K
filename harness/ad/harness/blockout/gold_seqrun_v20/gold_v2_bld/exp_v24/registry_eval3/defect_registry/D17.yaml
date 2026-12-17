@@ -1,0 +1,10 @@
+id: D17
+title: 'D17: sky_below_horizon + ground_holes'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - sky_below_horizon
+  - ground_holes
+status: open

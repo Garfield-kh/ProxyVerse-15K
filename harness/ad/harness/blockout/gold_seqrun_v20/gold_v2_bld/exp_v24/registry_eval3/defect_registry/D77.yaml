@@ -1,0 +1,9 @@
+id: D77
+title: 'D77: terrain_inside_drivable:TERRAIN_INSIDE_DRIVABLE'
+user_ref: []
+severity: report
+detector:
+  type: geom
+  names:
+  - terrain_inside_drivable:TERRAIN_INSIDE_DRIVABLE
+status: open

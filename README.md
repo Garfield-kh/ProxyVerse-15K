@@ -20,7 +20,7 @@
 
 - The gold-standard part of the data-generation harness is released in [`harness/`](harness/), with one end-to-end sample
   per line (outdoor, indoor, nuScenes, Waymo) on [Hugging Face](https://huggingface.co/datasets/kehong/ProxyVerse-15K-data/tree/main/harness/gold_samples).
-  The open-model version of the harness is still being organized.
+  The [driving](harness/ad/) and [indoor](harness/indoor/) open-model pipelines are available. The indoor pipeline requires prepared scene and home priors. See [setup and scope](harness/README.md).
 
 ## Highlights
 
@@ -95,7 +95,7 @@ tools/run_baselines/     inputs for both baselines from the 9 sample clips
 tools/frames_mp4/        restore image frames from the compact frame files of the dataset
 tools/ext_drive_edit/    external driving video -> v2p -> proxy edit -> p2v
 docs/                    data overview, weights, script index, quick start
-harness/                 data-generation harness: gold-standard branch (open-model branch in preparation)
+harness/                 data-generation harness: Gold and driving / indoor open-model pipelines
 ```
 
 ## Limitations

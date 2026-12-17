@@ -1,0 +1,8 @@
+id: D29
+title: 'D29: manual check'
+user_ref: []
+severity: manual
+detector:
+  type: manual
+  names: []
+status: open

@@ -1,0 +1,9 @@
+id: D56
+title: 'D56: sv_bld_gtveh:BLD_ON_GTVEH'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - sv_bld_gtveh:BLD_ON_GTVEH
+status: open

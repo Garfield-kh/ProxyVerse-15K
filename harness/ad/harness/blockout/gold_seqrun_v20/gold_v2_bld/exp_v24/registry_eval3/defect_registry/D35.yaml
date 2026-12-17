@@ -1,0 +1,9 @@
+id: D35
+title: 'D35: f16_classes:GROUND_LIDAR'
+user_ref: []
+severity: report
+detector:
+  type: geom
+  names:
+  - f16_classes:GROUND_LIDAR
+status: open

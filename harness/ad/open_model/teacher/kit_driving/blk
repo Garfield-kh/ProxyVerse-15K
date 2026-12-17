@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""blk - render / evaluate a blockout scene.json of this scene (requests are served outside this box).
+
+  blk view <scene.json> <frame> [--ids] [-o out.png]   photo | blockout (shaded) | sensor-depth error  (--ids: object ids)
+  blk metrics <scene.json>                             held-out referee error (err_c / AbsRel / hole), primitive counts
+  blk top <scene.json> [x0 y0 z0 x1 y1 z1] [-o out.png] top view: sensor points by height + primitive outlines + ids
+  blk list <scene.json> <frame>                        objects visible in a frame (id, category, size, image share)
+  blk ad <scene.json>                                  driving-scene checks (surfaces / markings / terrain / poles / new large volumes) PASS/FAIL + top view
+Error map colours: blue 0 -> red >= 20 % relative depth error; magenta = sensor sees a surface, blockout has none
+(hole); grey = blockout where the sensor has no return."""
+import json, os, sys, time, uuid
+D = os.path.dirname(os.path.abspath(__file__))
+a = sys.argv[1:]
+if len(a) < 2 or a[0] not in ("view", "metrics", "top", "list", "ad"):
+    print(__doc__); sys.exit(1)
+out = None
+if "-o" in a:
+    i = a.index("-o"); out = os.path.abspath(a[i + 1]); a = a[:i] + a[i + 2:]
+ids = "--ids" in a; a = [x for x in a if x != "--ids"]
+q = dict(id=uuid.uuid4().hex[:10], cmd=a[0], scene=os.path.abspath(a[1]), out=out)
+if a[0] in ("view", "list"):
+    q["frame"] = int(a[2]); q["mode"] = "ids" if ids else "all"
+if a[0] == "top" and len(a) >= 8:
+    q["region"] = [float(x) for x in a[2:8]]
+os.makedirs(f"{D}/.blk/req", exist_ok=True)
+tmp = f"{D}/.blk/req/{q['id']}.tmp"; json.dump(q, open(tmp, "w")); os.rename(tmp, f"{D}/.blk/req/{q['id']}.json")
+rp = f"{D}/.blk/resp/{q['id']}.json"; t0 = time.time()
+while not os.path.exists(rp):
+    if time.time() - t0 > 900:
+        print("blk: timed out waiting for the renderer"); sys.exit(2)
+    time.sleep(0.2)
+r = json.load(open(rp)); os.remove(rp)
+print(r["text"])
+for p in r.get("images", []):
+    print("image:", p)
+sys.exit(0 if r.get("ok") else 3)

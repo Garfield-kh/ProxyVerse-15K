@@ -1,0 +1,9 @@
+id: D25
+title: 'D25: block_ahead'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - block_ahead
+status: open

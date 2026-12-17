@@ -1,0 +1,9 @@
+id: D49
+title: 'D49: w2_float_slab:OFF_GROUND'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - w2_float_slab:OFF_GROUND
+status: open

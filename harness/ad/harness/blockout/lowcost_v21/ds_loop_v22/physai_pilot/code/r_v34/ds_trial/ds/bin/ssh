@@ -1,0 +1,5 @@
+#!/bin/bash
+# Single-machine ssh shim (put this bin/ on PATH): "ssh [opts] selfloop CMD" runs CMD locally with bash; other hosts are refused.
+a=("$@"); i=0; while [ $i -lt ${#a[@]} ]; do case "${a[$i]}" in -o) i=$((i+2));; -n) exec 0<&-; i=$((i+1));; -*) i=$((i+1));; *) break;; esac; done
+h="${a[$i]}"; if [ "$h" = selfloop ]; then exec bash -c "${a[*]:$((i+1))}"; fi
+echo "ssh shim: only the local host alias selfloop is supported (single machine)" >&2; exit 255

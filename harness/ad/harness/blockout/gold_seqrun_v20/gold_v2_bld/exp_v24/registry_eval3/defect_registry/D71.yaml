@@ -1,0 +1,9 @@
+id: D71
+title: 'D71: sv_vehobst:VEH_OBST'
+user_ref: []
+severity: report
+detector:
+  type: geom
+  names:
+  - sv_vehobst:VEH_OBST
+status: open

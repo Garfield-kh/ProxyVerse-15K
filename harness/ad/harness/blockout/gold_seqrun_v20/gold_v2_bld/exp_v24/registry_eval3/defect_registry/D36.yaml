@@ -1,0 +1,9 @@
+id: D36
+title: 'D36: f16_classes:BARE_ENVELOPE'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - f16_classes:BARE_ENVELOPE
+status: open

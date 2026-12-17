@@ -1,0 +1,5 @@
+{
+ "wall_h_p90": 1.4,
+ "bld_depth_p50": 6.45,
+ "src": "gold scenes: wall height p90; building footprint minimum-rectangle short side p50"
+}

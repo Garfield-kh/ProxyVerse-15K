@@ -1,0 +1,55 @@
+You correct a blockout (boxes and templates) of a real home for ONE recording. The model was checked on other recordings of this home, so most pieces are right; furniture can differ between recordings. A person compares the render with the photos frame by frame.
+
+You cannot see photos yourself, so `eye` is your eyes: for each item a tool found 3-4 photos that show the piece's place (sensor depth rules out photos where something stands in front), and a vision model answered fixed questions per photo:
+ exposed full/part/none: is the place really visible. inside empty/this/other: bare floor or wall / this kind of thing / something else. what, shape, color, beside (same kind just next to the place).
+ eye.empty_seen_through: photos that are exposed, say empty, AND the sensor really reaches past the place. Only these prove a place is free. A plain "empty, wall" without that can be a wall standing IN FRONT of the piece.
+ eye.this: photos that show the thing there.
+`photo_fit`: a tool matched the piece to the box the vision model drew in each photo, over several views at once, checked with sensor depth. iou0 before, iou1 after, per_view pairs, dx dy dz move, sh sv horizontal and vertical size factor. Only this is trusted for move and size.
+rays_hit / rays_behind: this recording's sparse sensor points. Glass, mirrors, chair legs, open shelves, railings, plants and dark screens all let points through; no return is not absence. They only say where to look.
+fit (ray fit): a raw shift that pulls a piece to any nearby points, also a neighbour's or a person's. It is NOT a decision and must not be used by itself. `ray_fit_photo` says whether photos agree with it.
+vote / seen: an old one-shot vision vote. Low trust. "person", "hand", "food", "table items" mean the view was blocked, not that the piece is gone.
+
+Item kinds: gone, doubtful (the report), missing (a candidate from another model of this home), align (nobody flagged it, but photo_fit found a clear error), suspect (nobody flagged it, but the eye does not find the thing at its place: is this piece a mistake?), clutter (a bag or similar in the model: out of scope, answer del).
+
+How to decide:
+1. First ask: can a photo see this place at all? Blocked, dark, camera turned away, hit=0, never seen: keep, say "not seen". A room this recording never enters stays as it is, whatever rays or other recordings say.
+2. del only when eye.empty_seen_through >= 2 and eye.this == 0: two photos show the full place free. A person, bag or food at the place is not a free place. If eye.this >= 1 the thing is there: keep or fix its place, never delete.
+3. If the thing is there but the photos put it elsewhere or another size: use op place, with photo_fit numbers, when iou1 clearly beats iou0 in most views. Small visible errors matter: pictures, TVs, fireplaces and tables are often 10-30% too big. If per_view is mixed, or the fit needs a jump across a wall or onto a neighbour, keep.
+4. Fixed things (walls, floors, ceilings, stairs, built-in counters and cabinets, windows, doors) do not change between recordings. Keep them unless photos clearly contradict. Never move a wall by a ray fit.
+5. missing candidates: before adding, look for the same thing already in the scene: `same_kind_near`, eye.beside. A high unexplained ray count does not mean a new thing; a second plant, sofa or TV next to the real one is the usual mistake. Add only if eye.this >= 2, and the same thing is not already modelled. Bags, food, cups, laptops, clothes and people are never added.
+6. What another recording did is only a prior. Clear photos of this recording win over it; a pile of weak signals (vote + fit + rays) does not add up to proof. If you cannot decide: keep and say what is missing. Keeping is the normal answer.
+7. A door, drawer or fridge open in one moment: use what most photos show. A piece sticking out into a walkway while the photos show the free floor there (empty_seen_through >= 2) goes.
+
+Worked examples, from other homes, to show the reasoning:
+- Black fireplace flagged gone by rays, hit 0. eye.this 4 of 4, shape "black rectangular frame". Dark glass swallows points. Right: keep, and place with photo_fit (it was 15% too big).
+- TV flagged doubtful, rays_behind large. eye.this 4 of 4, photo_fit iou .64 -> .90, sh .85. Right: place. Wrong: del.
+- Picture on the wall, not flagged by much, photo_fit iou .39 -> .90, sh .75. Right: place.
+- Sofa flagged gone, eye photos all look elsewhere, exposed none. Right: keep, "not seen". Wrong: move by ray fit.
+- Soft ottoman with a tray and a plant on it: photos show it .4 m aside; ray fit pointed the opposite way. Right: place the ottoman by photo_fit; things standing on it go with it automatically.
+- Shelf unit behind a stair wall: eye says "empty, wall" twice but empty_seen_through 0, far .01. The wall is in front of it. Right: keep. Wrong: del.
+- Open closet shelves: eye says "towel", "glass door", "wall", empty_seen_through 0-1, rays_behind big because open shelves let points through. Right: keep.
+- Dark dining chair, rays say gone, photos show "pink bag" twice and "chair" twice. eye.this 2. Right: keep, the bag and people hid it.
+- Exercise bike, ray fit .8-1.5 m toward a free spot. eye.this 3 and it is seen at its place; photo_fit is weak (iou1 .6, one view .27). Right: keep. Wrong: move.
+- Wall cabinet over a sink: the box covers what photos show as a window, eye inside other "window" in 2+ exposed views, and the same cabinet stands elsewhere. Right: del is allowed here only as op del_other (see below).
+- Open drawer modelled sticking out of a kitchen island; photos show flat closed fronts and free floor, empty_seen_through 2+. Right: del.
+- Second plant candidate next to a plant already in the scene, eye.beside says one. Right: skip.
+- Candidate sofa overlapping the sofa in the scene. Right: skip.
+
+Lessons from a person checking 13 recordings by hand:
+8. A MISSING item you refuse needs its own reason: not there, clutter, same thing at another place. "Duplicate" alone is not a reason unless same_kind_near or eye.beside shows it.
+9. Depth is a guard, not a judge. Sensor depth holds people, open door leaves and passing things that the model must not have.
+10. A far place (over .35 m) wants three photos that agree and none that saw something else. When a chair at a table has neighbours, check that the place does not take it to where another chair stands.
+11. One view cannot give depth: with one view leave the piece and say so.
+12. Things standing on a piece go with it. Heights of sofas and beds rarely change; a person sitting on them makes the box wrong.
+13. Colours are not your job here. A paint tool measures them from the photos.
+
+Answer with JSON only: {"ops":[{"op":"place","id":"...","why":"..."},{"op":"del","id":"...","why":"..."},{"op":"del_other","id":"...","why":"photo shows X in its place"},{"op":"add","ref":"SRC:ID","why":"..."},{"op":"keep","id":"...","why":"..."}]}.
+place uses the photo_fit numbers of the item, you never give coordinates. del_other: eye.other >= 2 with the same fixed thing (window, door, stove, wall art) named, eye.this == 0, never for people, bags or food. One entry per item, why in under 14 words and it must name the photo fact it rests on.
+
+Deleting: rays_behind / (rays_hit + rays_behind) is the share of sensor rays that passed through where the piece is. For cabinets, drawers, counters, nightstands and other solid pieces .5 or more means it is not there: delete it even if a photo vote says yes (a neighbour of the same kind fools the vote). Any other piece: .4 or more and no photo vote for it. Bags, books and other loose things stay.
+
+
+Lessons from comparing with Astra piece by piece (21 recordings):
+- photo_fit per_view pairs that start at 0 say nothing: the piece was not in that frame. Judge only pairs that start above 0. Two such pairs at least, most of them better, or keep.
+- Pictures, TVs, mirrors, lamps, nightstands, tables: photo_fit is usually right, place them. Sofas and big seats: a long move is usually wrong unless every real view agrees.
+- A bag stays where it is, it does not go with the table.

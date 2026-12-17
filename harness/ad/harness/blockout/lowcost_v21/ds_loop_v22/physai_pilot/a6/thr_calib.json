@@ -1,0 +1,2 @@
+{"nlab_min": 10, "s_keep": 0.29, "win_min": 0.45, "float_bottom": 1.0, "float_aspect": 0.25, "support_min": 2, "smear_min_len": 15, "smear_ratio": 0.25,
+ "_src": "s_keep = gold tree/shrub/hedge structure-share p90 (0.290); win_min = gold vegetation own-share p10 (0.448); smear_ratio < gold static long-object per-sweep extent ratio min (0.258); float_bottom/aspect = task definition (bottom > 1 m, height << length); a6/gold_stats_summary.json"}

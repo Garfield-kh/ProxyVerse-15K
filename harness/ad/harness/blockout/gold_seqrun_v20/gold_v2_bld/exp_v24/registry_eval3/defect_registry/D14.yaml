@@ -1,0 +1,10 @@
+id: D14
+title: 'D14: stair_far + stripes'
+user_ref: []
+severity: gate
+detector:
+  type: geom
+  names:
+  - stair_far
+  - stripes
+status: open

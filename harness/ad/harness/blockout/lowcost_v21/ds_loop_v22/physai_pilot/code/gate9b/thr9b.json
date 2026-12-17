@@ -1,0 +1,76 @@
+{
+ "_note": "fixed thresholds, calibrated on 1046 stage transitions, 26 gold scenes and 17 reverted ROAD45 reruns",
+ "road_ratio": {
+  "ROAD45": [
+   0.8,
+   2.2
+  ],
+  "ROAD_CARR": [
+   0.7,
+   2.0
+  ],
+  "*": [
+   0.98,
+   1.02
+  ],
+  "ROAD_SMOOTH": [
+   0.8,
+   1.3
+  ],
+  "SNOW_ROAD": [
+   0.35,
+   1.3
+  ]
+ },
+ "road_small_base_m2": 500,
+ "marks_ratio_max": {
+  "ROAD45": 4.0,
+  "*": 1.0,
+  "ROAD45_PAINT": 2.0
+ },
+ "marks_min_base": 5,
+ "iou_drop_max": {
+  "ROAD45": 0.025,
+  "ROAD_CARR": 0.1,
+  "*": 0.01,
+  "ROAD45_PAINT": 0.0
+ },
+ "bld_stages": [
+  "WALL_FAR",
+  "FAR_CONSOLIDATE",
+  "CM_WS",
+  "FACADE_MASS",
+  "WALL_SOLID",
+  "BRIDGE_GATE",
+  "BLD_BLOCK"
+ ],
+ "bld_small_inc_max": {
+  "bld": 30,
+  "*": 0
+ },
+ "bld_parts_ratio_max": {
+  "bld": 3.0,
+  "*": 1.0
+ },
+ "order": {
+  "ROAD45": [
+   "ROAD_CARR",
+   "XSEC",
+   "ROAD45_v7",
+   "ROAD45_v8",
+   "ROAD45_v9",
+   "ROAD45_v10"
+  ]
+ },
+ "overhead_inc_m2": 30,
+ "narrow_inc_max": 1,
+ "gt_cov_drop_max": 0,
+ "relative_metrics": [
+  "reg.w7_thin.n",
+  "reg.bld_float.n",
+  "reg.road_intrusion.n_bld",
+  "veh.VV_PEN",
+  "veh.NOT_V4"
+ ],
+ "_note2": "overhead / NARROW / GT coverage / relative caps from a perturbation matrix; gold compared with itself is never stricter than gold (gold GT coverage 100 % on 26 / 26)"
+}

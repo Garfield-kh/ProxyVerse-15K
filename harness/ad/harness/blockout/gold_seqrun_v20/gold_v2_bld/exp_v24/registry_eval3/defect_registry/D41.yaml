@@ -1,0 +1,9 @@
+id: D41
+title: 'D41: f16_classes:SLANTED_PLATE'
+user_ref: []
+severity: report
+detector:
+  type: geom
+  names:
+  - f16_classes:SLANTED_PLATE
+status: open
